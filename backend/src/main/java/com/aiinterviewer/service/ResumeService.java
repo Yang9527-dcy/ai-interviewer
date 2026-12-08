@@ -180,7 +180,7 @@ public class ResumeService {
         return new ResumeView(
                 record.getId(), record.getStatus(), record.getOriginalName(),
                 data.pipeline(), data.pages(), data.text(),
-                data.warnings(), data.mask(),
+                data.warnings(), data.mask(), data.ocr(),
                 data.name(), data.contact(),
                 data.educations(), data.skills(), data.projects(), data.works());
     }
@@ -196,7 +196,7 @@ public class ResumeService {
         return new ResumeView(
                 record.getId(), record.getStatus(), record.getOriginalName(),
                 profile.getParsePipeline(), null, profile.getRawText(),
-                warnings, null,
+                warnings, null, null,
                 fields.name(), fields.contact(),
                 fields.educations(), fields.skills(), fields.projects(), fields.works());
     }

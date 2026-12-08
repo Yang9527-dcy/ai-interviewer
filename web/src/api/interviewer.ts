@@ -37,6 +37,14 @@ export interface MaskInfo {
   clean?: boolean
 }
 
+export interface OcrStats {
+  blockCount?: number
+  suspiciousCount?: number
+  avgConfidence?: number
+  minConfidence?: number
+  lowConfidenceRatio?: number
+}
+
 export interface ResumeView {
   resumeId: number
   status: string
@@ -46,6 +54,7 @@ export interface ResumeView {
   text: string
   warnings?: string[]
   mask?: MaskInfo | null
+  ocr?: OcrStats | null
   name?: string | null
   contact?: string | null
   educations?: Education[]

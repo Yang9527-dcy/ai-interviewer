@@ -145,6 +145,10 @@ const maskSummary = computed(() => {
           <el-tag v-if="view!.mask && !view!.mask.clean" type="danger" effect="plain">
             存在疑似 PII 残留，请人工核对
           </el-tag>
+          <el-tag v-if="view!.ocr" type="warning" effect="plain">
+            OCR {{ view!.ocr.blockCount }} 块 · 平均置信度 {{ view!.ocr.avgConfidence }} · 可疑
+            {{ view!.ocr.suspiciousCount }}
+          </el-tag>
         </div>
 
         <el-row :gutter="16" style="margin-top: 12px">

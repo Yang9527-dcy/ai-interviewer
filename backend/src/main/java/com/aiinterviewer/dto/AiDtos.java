@@ -37,6 +37,15 @@ public final class AiDtos {
     public record MaskInfo(Map<String, Integer> hits, Integer total, List<String> residuals, Boolean clean) {
     }
 
+    /** OCR 置信度分布。纯文本层解析时为 null——"没走 OCR"与"OCR 很准"必须能区分。 */
+    public record OcrStats(
+            Integer blockCount,
+            Integer suspiciousCount,
+            Double avgConfidence,
+            Double minConfidence,
+            Double lowConfidenceRatio) {
+    }
+
     /** 简历解析结果 */
     public record ResumeParseData(
             String pipeline,
@@ -45,6 +54,7 @@ public final class AiDtos {
             String text,
             List<String> warnings,
             MaskInfo mask,
+            OcrStats ocr,
             String name,
             String contact,
             List<Education> educations,
@@ -97,6 +107,7 @@ public final class AiDtos {
             String text,
             List<String> warnings,
             MaskInfo mask,
+            OcrStats ocr,
             String name,
             String contact,
             List<Education> educations,
