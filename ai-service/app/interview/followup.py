@@ -22,6 +22,7 @@ from loguru import logger
 
 from app.interview.schemas import FOLLOWUP_LABELS, FollowupDecision, FollowupLLM
 from app.interview.similarity import find_duplicate, jaccard
+from app.llm.prompt_store import store as prompt_store
 from app.llm.structured import complete_json
 
 PROMPT_VERSION = "v1"
@@ -273,4 +274,10 @@ def _build_messages(
         max_depth=MAX_DEPTH,
         signals="；".join(signals) if signals else "（无明显问题信号，倾向不追问）",
     )
-    return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+    # code = followup.system，可在管理端改；模板里允许使用 {max_depth} 占位符
+    system = prompt_store.get("followup.system", _SYSTEM)
+    try:
+        system = system.replace("{max_depth}", str(MAX_DEPTH))
+    except Exception:  # noqa: BLE001 - 替换失败不影响主流程
+        system = _SYSTEM
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]

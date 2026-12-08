@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from loguru import logger
 
+from app.llm.prompt_store import fill, store as prompt_store
 from app.llm.structured import StructuredOutputError, complete_json, schema_hint
 from app.scoring.evidence import (
     clamp_dimensions,
@@ -85,8 +86,15 @@ def build_messages(
     retry_hint: str = "",
     include_examples: bool = True,
 ) -> list[dict[str, str]]:
-    # L0/L1 不带边界样例：这是 E2 里 L1→L2 唯一的变化点
-    system = _SYSTEM.format(rubric=render_rubric(), examples=BOUNDARY_EXAMPLES if include_examples else "")
+    # L0/L1 不带边界样例：这是 E2 里 L1→L2 唯一的变化点。
+    # 模板本身可从管理端热更新（code = score.system），占位符对不上时自动回落默认。
+    system = fill(
+        prompt_store.get("score.system", _SYSTEM),
+        _SYSTEM,
+        required=("rubric", "examples"),
+        rubric=render_rubric(),
+        examples=BOUNDARY_EXAMPLES if include_examples else "",
+    )
     user = _USER_TEMPLATE.format(
         question=question or "（未知题目）",
         competency=competency or "（未标注）",
