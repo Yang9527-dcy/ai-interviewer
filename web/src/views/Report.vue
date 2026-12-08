@@ -260,6 +260,15 @@ function cardTitle(card: QuestionScoreView, index: number): string {
             </div>
           </div>
 
+          <div v-if="card.reviews?.length" class="reviews">
+            <div class="review-title">人工覆核</div>
+            <div v-for="(r, i) in card.reviews" :key="i" class="review-row">
+              {{ DIM_LABELS[r.dim] ?? r.dim }}：原始 {{ r.rawScore?.toFixed(1) ?? '—' }}
+              → 覆核 <strong>{{ r.reviewScore?.toFixed(1) ?? '—' }}</strong>
+              <span v-if="r.note" class="review-note">（{{ r.note }}）</span>
+            </div>
+          </div>
+
           <div v-if="card.keyPointsMissed?.length" class="missed">
             未覆盖要点：{{ card.keyPointsMissed.join('；') }}
           </div>
@@ -404,6 +413,29 @@ function cardTitle(card: QuestionScoreView, index: number): string {
   padding: 3px 6px;
   margin-top: 4px;
   word-break: break-word;
+}
+
+.reviews {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: #fdf6ec;
+  border-radius: 4px;
+}
+
+.review-title {
+  font-size: 12px;
+  color: #b88230;
+  margin-bottom: 4px;
+}
+
+.review-row {
+  font-size: 12px;
+  color: #606266;
+  line-height: 1.8;
+}
+
+.review-note {
+  color: #909399;
 }
 
 .missed {

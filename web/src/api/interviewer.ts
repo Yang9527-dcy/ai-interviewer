@@ -264,6 +264,16 @@ export interface DimensionData {
   reason?: string
 }
 
+export interface ReviewEntry {
+  dim: string
+  rawScore?: number | null
+  reviewScore?: number | null
+  note?: string | null
+  reviewerId?: number | null
+  reviewerName?: string | null
+  reviewedAt?: string | null
+}
+
 export interface QuestionScoreView {
   questionId: number
   stem: string
@@ -277,6 +287,7 @@ export interface QuestionScoreView {
   confidence?: string | null
   insufficientInfo?: boolean | null
   evidenceVerified?: boolean | null
+  reviews?: ReviewEntry[]
 }
 
 export interface ReportView {
