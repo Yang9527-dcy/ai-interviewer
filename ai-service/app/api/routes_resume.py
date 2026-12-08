@@ -74,6 +74,9 @@ async def resume_parse(
         "pipeline": content.parsed.pipeline,
         "pages": content.parsed.pages,
         "charCount": content.parsed.char_count,
+        # 清洗后原文：前端要用它做"字段点击高亮原文"，也是 source_span 的坐标基准。
+        # 只返回给本人，接口本身有内部令牌保护。
+        "text": content.parsed.text,
         "warnings": warnings,
         "mask": content.mask.to_dict(),
         **profile.model_dump(by_alias=True),

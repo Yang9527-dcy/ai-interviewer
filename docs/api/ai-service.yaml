@@ -554,6 +554,23 @@ components:
       properties:
         pipeline: { type: string, enum: [text_layer, layout, ocr, docx] }
         pages: { type: integer }
+        charCount: { type: integer }
+        text:
+          type: string
+          description: 清洗后原文。前端用它做字段高亮，也是 sourceSpan 的坐标基准
+        warnings:
+          type: array
+          items: { type: string }
+        mask:
+          type: object
+          description: 脱敏统计（命中数与残留项），不含被掩码的原文
+          properties:
+            hits: { type: object, additionalProperties: { type: integer } }
+            total: { type: integer }
+            residuals:
+              type: array
+              items: { type: string }
+            clean: { type: boolean }
         name: { type: string, nullable: true }
         contact: { type: string, nullable: true, description: 脱敏后 }
         educations:
