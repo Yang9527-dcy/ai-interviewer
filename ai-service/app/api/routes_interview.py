@@ -14,6 +14,7 @@ from loguru import logger
 from sse_starlette.sse import EventSourceResponse
 
 from app.api.deps import require_internal_token
+from app.config import settings
 from app.errors import AppError, make_envelope
 from app.interview.context import build_messages, trim, update_summary
 from app.interview.followup import MAX_DEPTH, decide_followup
@@ -169,7 +170,12 @@ async def chat_stream(
         yield {
             "event": "meta",
             "data": json.dumps(
-                {"traceId": trace_id, "provider": gateway.kind, "sessionId": payload.session_id},
+                {
+                    "traceId": trace_id,
+                    "provider": gateway.kind,
+                    "sessionId": payload.session_id,
+                    "degraded": settings.is_mock,
+                },
                 ensure_ascii=False,
             ),
         }

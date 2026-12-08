@@ -9,7 +9,7 @@ info:
     ## 约定
     - 基础路径：`/ai/v1`
     - 鉴权：请求头 `X-Internal-Token`（除 `/health` 外全部必填）
-    - 统一响应体：`{code, message, data, traceId}`；`code=0` 为成功
+    - 统一响应体：`{code, message, data, traceId, degraded}`；`code=0` 为成功，`degraded=true` 表示 Mock/降级输出
     - 错误码段：`1xxx` 参数、`2xxx` 鉴权、`3xxx` 业务规则、`4xxx` 模型服务、`5xxx` 系统
     - 流式接口使用 SSE，事件集合见 `SseEvent` 说明
     - `x-stage` 扩展字段标注该接口的落地阶段（阶段一仅实现标 `1` 的接口，其余返回 501）
@@ -515,6 +515,10 @@ components:
         message: { type: string, example: ok }
         data: { type: object, nullable: true }
         traceId: { type: string }
+        degraded:
+          type: boolean
+          description: Mock 模式或全局降级时置 true，前端据此显示「演示模式」角标
+          example: false
 
     Health:
       type: object
@@ -535,7 +539,7 @@ components:
       type: object
       description: |
         事件清单（`event:` 字段）：
-        - `meta`      `{traceId, provider, taskType}`，流开始
+        - `meta`      `{traceId, provider, taskType, degraded}`，流开始
         - `token`     `{t}` 增量文本
         - `question`  `{stem, seq, isFollowup}` 阶段三
         - `score`     `{questionId, dims}` 阶段四

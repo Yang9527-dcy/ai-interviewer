@@ -15,6 +15,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from loguru import logger
 
+from app.config import settings
+
 # 错误码 -> (HTTP 状态码, 默认文案)
 ERROR_TABLE: dict[int, tuple[int, str]] = {
     1001: (400, "参数校验失败"),
@@ -43,11 +45,17 @@ class AppError(Exception):
 
 
 def make_envelope(code: int = 0, message: str = "ok", data: Any = None, trace_id: str | None = None) -> dict[str, Any]:
+    """统一响应体。
+
+    ``degraded`` 是全局降级标记：Mock 模式下为 true，前端据此显示「演示模式」角标。
+    它不替代 SSE 的 ``degraded`` 事件——后者表示单次调用主备切换/模型不可用。
+    """
     return {
         "code": code,
         "message": message,
         "data": data if data is not None else {},
         "traceId": trace_id or "-",
+        "degraded": settings.is_mock,
     }
 
 

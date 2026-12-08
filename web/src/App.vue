@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { clearToken, getToken } from '@/api/http'
+import { clearToken, get, getToken } from '@/api/http'
+
+interface AiHealth {
+  status?: string
+  llm?: 'mock' | 'real'
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -16,6 +21,17 @@ const navItems = [
 
 const activePath = computed(() => route.path)
 const loggedIn = computed(() => Boolean(getToken()))
+const llmMode = ref<'mock' | 'real' | 'unknown'>('unknown')
+
+onMounted(async () => {
+  try {
+    const health = await get<AiHealth>('/v1/test/ai-health')
+    llmMode.value = health?.llm === 'mock' ? 'mock' : health?.llm === 'real' ? 'real' : 'unknown'
+  } catch {
+    // 后端或模型服务未就绪时不阻塞页面，只是不显示模式角标
+    llmMode.value = 'unknown'
+  }
+})
 
 function logout() {
   clearToken()
@@ -28,7 +44,8 @@ function logout() {
     <el-header class="app-header">
       <div class="brand">
         智能面试系统
-        <el-tag size="small" type="info" effect="plain">阶段一 · 骨架</el-tag>
+        <el-tag v-if="llmMode === 'mock'" size="small" type="warning" effect="plain">演示模式</el-tag>
+        <el-tag v-else-if="llmMode === 'real'" size="small" type="success" effect="plain">真实模型</el-tag>
       </div>
       <nav class="nav">
         <router-link

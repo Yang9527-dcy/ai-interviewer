@@ -114,7 +114,12 @@ async def echo_stream(
         yield {
             "event": "meta",
             "data": json.dumps(
-                {"traceId": trace_id, "provider": gateway.kind, "taskType": payload.task_type},
+                {
+                    "traceId": trace_id,
+                    "provider": gateway.kind,
+                    "taskType": payload.task_type,
+                    "degraded": settings.is_mock,
+                },
                 ensure_ascii=False,
             ),
         }
