@@ -1,0 +1,15 @@
+# Stage 1: minimal deps only (start + streaming LLM call).
+# NOTE: keep this file ASCII-only. pip decodes requirements with the system
+# locale on Windows (GBK by default) and fails on non-ASCII comments.
+# Stage 2+ will add: pymupdf, python-docx, rapidocr-onnxruntime, qdrant-client,
+# jieba, scikit-learn.
+# All versions are pinned on purpose: dependency drift is the #1 cause of
+# "works on my machine, fails on yours" (docs/03 section 1.1).
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.9.2
+pydantic-settings==2.6.1
+openai==1.57.0
+httpx==0.27.2
+sse-starlette==2.1.3
+loguru==0.7.3
