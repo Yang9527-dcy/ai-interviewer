@@ -195,6 +195,17 @@ public class AiServiceClient {
                 });
     }
 
+    /** 提示词热更新：把当前激活版本推给模型服务内存缓存（FR-13）。 */
+    public Mono<Map<String, Object>> reloadPrompts(Object body) {
+        return client.post()
+                .uri("/ai/v1/prompt/reload")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {
+                });
+    }
+
     /** 混合检索 + 上下文组装。 */
     public Mono<AiEnvelope<KbSearchData>> searchKnowledge(Object body) {
         return client.post()
