@@ -85,7 +85,12 @@ _PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
 RESIDUAL_CHECKS: list[tuple[str, re.Pattern[str]]] = [
     ("手机号", re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")),
     ("邮箱", re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")),
-    ("身份证", re.compile(r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}\d{4}[\dXx](?!\d)")),
+    (
+        "身份证",
+        re.compile(
+            r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)"
+        ),
+    ),
 ]
 
 

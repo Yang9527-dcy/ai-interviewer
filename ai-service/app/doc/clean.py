@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from collections import Counter
@@ -116,20 +117,26 @@ def strip_page_numbers(lines: list[str]) -> list[str]:
 def strip_headers_footers(pages: list[list[str]], window: int = 3, threshold: float = 0.6) -> list[list[str]]:
     """规则 2：每页首尾各 ``window`` 行中，出现率超过 ``threshold`` 的行判为页眉页脚。
 
+    统计口径是**页面数**而不是行出现次数：同一页里首尾窗口可能重叠（页面行数
+    ≤ 2×window 时），按出现次数会把每行重复计一遍，导致短页被整页删光。
     只对多页文档生效（单页无从统计，硬删会误伤正文）。
     """
     if len(pages) < 2:
         return pages
 
-    candidates: list[str] = []
+    page_signatures: list[set[str]] = []
     for lines in pages:
-        for line in lines[:window]:
-            candidates.append(_signature(line))
-        for line in lines[-window:]:
-            candidates.append(_signature(line))
+        signatures = {_signature(line) for line in lines[:window]}
+        signatures.update(_signature(line) for line in lines[-window:])
+        signatures.discard("")
+        page_signatures.append(signatures)
 
-    counter = Counter(s for s in candidates if s)
-    repeated = {sig for sig, n in counter.items() if n >= max(2, int(len(pages) * threshold))}
+    counter: Counter[str] = Counter()
+    for signatures in page_signatures:
+        counter.update(signatures)
+
+    required = max(2, math.ceil(len(pages) * threshold))
+    repeated = {sig for sig, count in counter.items() if count >= required}
     if not repeated:
         return pages
 
