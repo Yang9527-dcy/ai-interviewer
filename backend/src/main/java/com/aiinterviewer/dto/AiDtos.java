@@ -1,0 +1,127 @@
+package com.aiinterviewer.dto;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 与模型服务（FastAPI）之间的数据结构。
+ *
+ * <p>全部用 record：接口契约是 camelCase，Jackson 默认按字段名反序列化，
+ * 与 {@code docs/api/ai-service.yaml} 一一对应。字段名改了必须同步改契约。
+ */
+public final class AiDtos {
+
+    private AiDtos() {
+    }
+
+    /** 统一响应体：{code, message, data, traceId} */
+    public record AiEnvelope<T>(int code, String message, T data, String traceId) {
+        public boolean ok() {
+            return code == 0 && data != null;
+        }
+    }
+
+    public record Span(Integer start, Integer end) {
+    }
+
+    public record Education(String school, String degree, String major, String period, Span sourceSpan) {
+    }
+
+    public record Project(String name, String role, List<String> stack, List<String> highlights, Span sourceSpan) {
+    }
+
+    public record Work(String company, String title, String period, List<String> highlights, Span sourceSpan) {
+    }
+
+    public record MaskInfo(Map<String, Integer> hits, Integer total, List<String> residuals, Boolean clean) {
+    }
+
+    /** 简历解析结果 */
+    public record ResumeParseData(
+            String pipeline,
+            Integer pages,
+            Integer charCount,
+            String text,
+            List<String> warnings,
+            MaskInfo mask,
+            String name,
+            String contact,
+            List<Education> educations,
+            List<String> skills,
+            List<Project> projects,
+            List<Work> works) {
+    }
+
+    public record Competency(String name, Integer rawWeight, BigDecimal weight, String focus, Integer expectedLevel) {
+    }
+
+    /**
+     * 只含 6 类字段与溯源位置的简历主体——落库进 {@code resume_profile.structured_json} 的就是它。
+     * 拆出来是为了让"缓存命中"时能直接反序列化，不必再拼一遍。
+     */
+    public record ResumeFields(
+            String name,
+            String contact,
+            List<Education> educations,
+            List<String> skills,
+            List<Project> projects,
+            List<Work> works) {
+    }
+
+    /** 岗位画像结果 */
+    public record JobProfileData(
+            String jobName,
+            String dutySummary,
+            List<Competency> competencies,
+            List<String> pitfalls,
+            List<String> warnings) {
+    }
+
+    public record Coverage(String competency, String level, String reason) {
+    }
+
+    /** 人岗匹配结果 */
+    public record MatchData(Integer score, List<Coverage> coverage, List<String> gaps, String reason) {
+    }
+
+    // ------------------------------------------------------------------ 出参
+
+    /** 简历视图：含原文，供前端做字段高亮（sourceSpan 的坐标基准） */
+    public record ResumeView(
+            Long resumeId,
+            String status,
+            String originalName,
+            String pipeline,
+            Integer pages,
+            String text,
+            List<String> warnings,
+            MaskInfo mask,
+            String name,
+            String contact,
+            List<Education> educations,
+            List<String> skills,
+            List<Project> projects,
+            List<Work> works) {
+    }
+
+    public record JobView(
+            Long jobId,
+            String jobName,
+            String dutySummary,
+            String scene,
+            List<Competency> competencies,
+            List<String> pitfalls,
+            List<String> warnings) {
+    }
+
+    public record MatchView(
+            Long matchId,
+            Long resumeId,
+            Long jobId,
+            Integer score,
+            List<Coverage> coverage,
+            List<String> gaps,
+            String reason) {
+    }
+}

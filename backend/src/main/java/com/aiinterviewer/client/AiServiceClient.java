@@ -12,6 +12,11 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import com.aiinterviewer.dto.AiDtos.AiEnvelope;
+import com.aiinterviewer.dto.AiDtos.JobProfileData;
+import com.aiinterviewer.dto.AiDtos.MatchData;
+import com.aiinterviewer.dto.AiDtos.ResumeParseData;
+
 /**
  * 模型服务客户端。所有对 FastAPI 的调用都从这里出去，便于统一加令牌、超时与埋点。
  */
@@ -61,6 +66,43 @@ public class AiServiceClient {
                 .bodyValue(Map.of("echo", "ping"))
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {
+                });
+    }
+
+    // ------------------------------------------------------- 阶段二：解析与匹配
+
+    /** 简历结构化解析。内容以 base64 传输，避免 multipart 跨层二次编码。 */
+    public Mono<AiEnvelope<ResumeParseData>> parseResume(String fileName, String contentBase64) {
+        return client.post()
+                .uri("/ai/v1/resume/parse")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("fileName", fileName, "contentBase64", contentBase64))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<ResumeParseData>>() {
+                });
+    }
+
+    /** 岗位画像抽取。 */
+    public Mono<AiEnvelope<JobProfileData>> jobProfile(String jdText) {
+        return client.post()
+                .uri("/ai/v1/job/profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("jdText", jdText))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<JobProfileData>>() {
+                });
+    }
+
+    /**
+     * 人岗匹配。请求体直接沿用契约结构，避免这里再定义一层视图模型。
+     */
+    public Mono<AiEnvelope<MatchData>> match(Object resume, Object jobProfile) {
+        return client.post()
+                .uri("/ai/v1/match")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of("resume", resume, "jobProfile", jobProfile))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<MatchData>>() {
                 });
     }
 }

@@ -89,6 +89,8 @@ springdoc:
 
 app:
   internal-token: ${INTERNAL_TOKEN:dev-internal-token}
+  # 简历原始文件落地目录；.gitignore 已排除 uploads/
+  upload-dir: ${UPLOAD_DIR:uploads}
   ai-service:
     # 两个后端都跑本机，所以默认值是 localhost 而不是 compose 服务名
     base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
