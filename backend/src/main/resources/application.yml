@@ -1,0 +1,105 @@
+server:
+  port: ${BACKEND_PORT:8080}
+  shutdown: graceful
+  # SSE 透传不许攒批，Tomcat 侧关闭响应压缩即可，不需要额外配置
+  tomcat:
+    threads:
+      max: 50
+
+spring:
+  application:
+    name: ai-interviewer-backend
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:interview}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true
+    username: ${MYSQL_USER:app}
+    password: ${MYSQL_PASSWORD:app_dev_pwd}
+    hikari:
+      pool-name: backend-pool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      # MySQL 容器可能仍在初始化：给足时间，避免“抢跑”导致的启动失败
+      initialization-fail-timeout: 60000
+
+  # 表结构由迁移脚本自动创建，空库启动即得到 17 张表（零人工 SQL）
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    out-of-order: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+# 健康检查：db 与 redis 是必需依赖，任一不可用应为 DOWN（这才是真实“就绪”）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    db:
+      enabled: true
+    redis:
+      enabled: true
+
+sa-token:
+  token-name: satoken
+  timeout: 86400
+  is-concurrent: false
+  is-share: false
+  token-style: uuid
+  is-log: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  internal-token: ${INTERNAL_TOKEN:dev-internal-token}
+  ai-service:
+    # 两个后端都跑本机，所以默认值是 localhost 而不是 compose 服务名
+    base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
+    timeout-seconds: ${LLM_TIMEOUT:60}
+    connect-timeout-seconds: 5
+  # 开发期默认口令，仅本机可用；非本机部署必须通过环境变量覆盖
+  security:
+    allow-register: false
+
+logging:
+  level:
+    root: INFO
+    com.aiinterviewer: DEBUG
+    org.flywaydb: INFO
