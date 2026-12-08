@@ -17,7 +17,9 @@ import com.aiinterviewer.dto.AiDtos.FollowupData;
 import com.aiinterviewer.dto.AiDtos.JobProfileData;
 import com.aiinterviewer.dto.AiDtos.MatchData;
 import com.aiinterviewer.dto.AiDtos.QuestionSetData;
+import com.aiinterviewer.dto.AiDtos.ReportData;
 import com.aiinterviewer.dto.AiDtos.ResumeParseData;
+import com.aiinterviewer.dto.AiDtos.ScoreData;
 
 /**
  * 模型服务客户端。所有对 FastAPI 的调用都从这里出去，便于统一加令牌、超时与埋点。
@@ -146,5 +148,29 @@ public class AiServiceClient {
                 .bodyValue(body)
                 .retrieve()
                 .bodyToFlux(SSE_TYPE);
+    }
+
+    // ------------------------------------------------------- 阶段四：评分
+
+    /** 单题四维评分。 */
+    public Mono<AiEnvelope<ScoreData>> score(Object body) {
+        return client.post()
+                .uri("/ai/v1/score")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<ScoreData>>() {
+                });
+    }
+
+    /** 报告聚合（一次调用，不逐题重跑）。 */
+    public Mono<AiEnvelope<ReportData>> report(Object body) {
+        return client.post()
+                .uri("/ai/v1/report")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<ReportData>>() {
+                });
     }
 }
