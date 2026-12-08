@@ -22,7 +22,7 @@ from app.scoring.evidence import (
     round_score,
     verify,
 )
-from app.scoring.points import extract_points
+from app.scoring.points import PointExtraction, extract_points
 from app.scoring.rubric import BOUNDARY_EXAMPLES, DIMENSIONS, DIMENSION_LABELS, render_rubric
 from app.scoring.sample import aggregate_samples
 from app.scoring.schemas import DimensionScore, ScoreLLM, ScoreResult
@@ -83,8 +83,10 @@ def build_messages(
     answer: str,
     extracted: PointExtraction,
     retry_hint: str = "",
+    include_examples: bool = True,
 ) -> list[dict[str, str]]:
-    system = _SYSTEM.format(rubric=render_rubric(), examples=BOUNDARY_EXAMPLES)
+    # L0/L1 不带边界样例：这是 E2 里 L1→L2 唯一的变化点
+    system = _SYSTEM.format(rubric=render_rubric(), examples=BOUNDARY_EXAMPLES if include_examples else "")
     user = _USER_TEMPLATE.format(
         question=question or "（未知题目）",
         competency=competency or "（未标注）",
@@ -114,6 +116,7 @@ async def score_once(
     answer: str,
     extracted: PointExtraction,
     retry_hint: str = "",
+    include_examples: bool = True,
 ) -> ScoreLLM:
     return await complete_json(
         build_messages(
@@ -123,6 +126,7 @@ async def score_once(
             answer=answer,
             extracted=extracted,
             retry_hint=retry_hint,
+            include_examples=include_examples,
         ),
         schema=ScoreLLM,
         task_type="score",
@@ -130,6 +134,9 @@ async def score_once(
         max_tokens=1500,
         prompt_version=PROMPT_VERSION,
     )
+
+
+VALID_TIERS = ("L0", "L1", "L2", "L3", "L4")
 
 
 async def score_answer(
@@ -140,10 +147,36 @@ async def score_answer(
     competency: str = "",
     question_id: str = "",
     sample_times: int = 1,
+    tier: str = "L2",
 ) -> ScoreResult:
-    """对一道作答评分。"""
+    """对一道作答评分。
+
+    ``tier`` 控制评分增强的档位（E2 消融实验的单一变量）：
+
+    ======  ====================================================
+    L0      纯 rubric 直接打分（无要点分解、无证据强制、无样例）
+    L1      + 两阶段（要点抽取）与证据强制
+    L2      + 边界 Few-shot（当前线上默认）
+    L3      + 多次采样取中位数
+    L4      + 分数校准（需提供已拟合的校准器，否则降级并告警）
+    ======  ====================================================
+
+    信息不足保护在所有档位都生效——它是安全网，不是可消融的增强项。
+    """
     key_points = key_points or []
-    sample_times = max(1, min(MAX_SAMPLES, sample_times))
+    tier = (tier or "L2").upper()
+    if tier not in VALID_TIERS:
+        raise ValueError(f"未知评分档位：{tier}，可选 {VALID_TIERS}")
+
+    use_decomposition = tier != "L0"
+    include_examples = tier in ("L2", "L3", "L4")
+    verify_evidence = tier != "L0"
+    effective_samples = 1
+    if tier in ("L3", "L4"):
+        effective_samples = max(3, sample_times)
+    effective_samples = max(1, min(MAX_SAMPLES, effective_samples))
+    apply_calibration = tier == "L4"
+    sample_times = effective_samples
 
     insufficient, reason = detect_insufficient(answer)
     dont_know = detect_dont_know(answer)
@@ -171,12 +204,13 @@ async def score_answer(
             samples=0,
         )
 
-    # ---- 阶段一：要点抽取（失败不致命，退化为"无要点信息"继续评分）
-    try:
-        extracted = await extract_points(question, key_points, answer)
-    except StructuredOutputError as exc:
-        logger.warning("要点抽取失败，退化为无要点模式：{}", exc)
-        extracted = PointExtraction(off_topic=False)
+    # ---- 阶段一：要点抽取（L0 跳过；失败不致命，退化为"无要点信息"继续评分）
+    extracted = PointExtraction(off_topic=False)
+    if use_decomposition:
+        try:
+            extracted = await extract_points(question, key_points, answer)
+        except StructuredOutputError as exc:
+            logger.warning("要点抽取失败，退化为无要点模式：{}", exc)
 
     # ---- 阶段二：多采样
     samples: list[ScoreLLM] = []
@@ -189,6 +223,7 @@ async def score_answer(
                     key_points=key_points,
                     answer=answer,
                     extracted=extracted,
+                    include_examples=include_examples,
                 )
             )
         except StructuredOutputError as exc:
@@ -213,7 +248,11 @@ async def score_answer(
             if dim and dim.evidence:
                 collected.extend(dim.evidence)
 
-        verified, rejected = verify(collected, answer)
+        if verify_evidence:
+            verified, _rejected = verify(collected, answer)
+        else:
+            # L0 不做证据强制：这是消融实验刻意保留的差异，不是遗漏
+            verified = collected
         deduped: list[str] = []
         for item in verified:
             if item not in deduped:
@@ -233,6 +272,17 @@ async def score_answer(
         )
 
     dimensions = clamp_dimensions(dimensions, insufficient=False, dont_know=False)
+
+    # ---- L4：分数校准（缺校准器时降级并告警，绝不假装校准过）
+    calibration_applied = False
+    if apply_calibration:
+        calibrator = load_calibrator()
+        if calibrator is None:
+            logger.warning("L4 需要已拟合的校准器，当前缺失，本次按未校准输出")
+        else:
+            for dim in dimensions.values():
+                dim.score = round_score(calibrator.predict(dim.score))
+            calibration_applied = True
 
     # ---- 建议与置信度
     suggestions: list[str] = []
@@ -262,6 +312,8 @@ async def score_answer(
         evidence_verified=evidence_failures == 0,
         samples=len(samples),
         score_spread=max_spread,
+        tier=tier,
+        calibrated=calibration_applied,
     )
 
     logger.info(
@@ -274,6 +326,36 @@ async def score_answer(
         confidence,
     )
     return result
+
+
+def load_calibrator():
+    """从 ``CALIBRATION_PATH``（默认 dataset/reports/calibration.json）读已拟合的校准器。
+
+    没有校准器就返回 None，由调用方降级——**没有数据就绝不假装校准过**。
+    """
+    import json
+    import os
+    from pathlib import Path
+
+    from app.scoring.calibrate import IsotonicCalibrator
+
+    path = Path(os.getenv("CALIBRATION_PATH", "dataset/reports/calibration.json"))
+    if not path.exists():
+        return None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        knots_x = payload.get("knotsX") or payload.get("knots_x") or []
+        knots_y = payload.get("knotsY") or payload.get("knots_y") or []
+        if not knots_x or len(knots_x) != len(knots_y):
+            return None
+        return IsotonicCalibrator(
+            knots_x=[float(value) for value in knots_x],
+            knots_y=[float(value) for value in knots_y],
+            sample_count=int(payload.get("sampleCount") or payload.get("sample_count") or 0),
+        )
+    except Exception as exc:  # noqa: BLE001 - 校准文件坏了不该让评分挂掉
+        logger.warning("校准文件读取失败，按未校准处理：{}", exc)
+        return None
 
 
 def weighted_total(dimensions: dict[str, DimensionScore], weights: dict[str, float]) -> float:

@@ -54,6 +54,9 @@ class ScoreResult(ApiModel):
     samples: int = 1
     score_spread: float = 0.0
     degraded: bool = False
+    # 本次评分用的增强档位（L0~L4）与是否真的做了校准，实验报告要对得上
+    tier: str = "L2"
+    calibrated: bool = False
 
 
 class ScoreRequest(ApiModel):
@@ -63,6 +66,14 @@ class ScoreRequest(ApiModel):
     key_points: list[str] = []
     rubric_version: str = "v1"
     sample_times: int = Field(default=1, ge=1, le=3)
+    # 评分增强阶梯（E2 消融实验的开关）：
+    #   L0 纯 rubric 直接打分
+    #   L1 + 两阶段（要点抽取）与证据强制
+    #   L2 + 边界 Few-shot
+    #   L3 + 多次采样取中位
+    #   L4 + 分数校准
+    # 默认 L2 = 当前线上行为；L0/L1 用于消融，不可用于正式评分。
+    tier: str = "L2"
 
 
 class ReportRequest(ApiModel):

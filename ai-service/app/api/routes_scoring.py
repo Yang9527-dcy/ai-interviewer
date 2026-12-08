@@ -33,6 +33,7 @@ async def score(
             key_points=payload.key_points,
             question_id=payload.question_id,
             sample_times=payload.sample_times,
+            tier=payload.tier,
         )
     except StructuredOutputError as exc:
         raise AppError(4002, f"评分输出无法解析：{exc}") from exc
