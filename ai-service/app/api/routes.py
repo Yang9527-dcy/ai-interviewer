@@ -156,11 +156,8 @@ async def echo_stream(
 
 
 # ------------------------------------------------------------- 未实现占位
-# 阶段二、三、四的接口已由 routes_resume / routes_interview / routes_scoring 实现，不再出现在这里。
-_STUBS: list[tuple[str, str, int]] = [
-    ("/ai/v1/kb/index", "知识库索引", 5),
-    ("/ai/v1/kb/search", "知识库检索", 5),
-]
+# 全部契约接口均已实现（resume / interview / scoring / kb），这里不再保留任何占位。
+_STUBS: list[tuple[str, str, int]] = []
 
 
 def _make_stub(name: str, stage: int) -> Callable[[Request], Coroutine[Any, Any, None]]:
