@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Request
 from loguru import logger
 
 from app.api.deps import require_internal_token
-from app.doc.pipeline import DocParseError, parse_document
+from app.doc.pipeline import DocParseError, collect_ocr_stats, parse_document
 from app.errors import AppError, make_envelope
 from app.llm.structured import StructuredOutputError
 from app.models_base import ApiModel
@@ -79,6 +79,7 @@ async def resume_parse(
         "text": content.parsed.text,
         "warnings": warnings,
         "mask": content.mask.to_dict(),
+        "ocr": collect_ocr_stats(content.parsed),
         **profile.model_dump(by_alias=True),
     }
     return make_envelope(0, "ok", body, trace_id)

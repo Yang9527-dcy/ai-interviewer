@@ -41,8 +41,32 @@ class DocumentContent:
             "charCount": self.parsed.char_count,
             "warnings": self.parsed.warnings,
             "mask": self.mask.to_dict(),
+            "ocr": collect_ocr_stats(self.parsed),
             **({"blocks": [b.to_dict() for b in self.parsed.blocks]} if with_blocks else {}),
         }
+
+
+LOW_CONFIDENCE = 0.6
+
+
+def collect_ocr_stats(parsed: ParsedDoc) -> dict | None:
+    """统计 OCR 置信度分布（FR-01 验收要求"OCR 路径占比与置信度分布需在报告中记录"）。
+
+    只有走过 OCR 的块才带 confidence，纯文本层解析返回 ``None``——
+    这样上层能一眼区分"没走 OCR"与"OCR 全都很准"。
+    """
+    confidences = [b.confidence for b in parsed.blocks if b.confidence is not None]
+    if not confidences:
+        return None
+
+    suspicious = sum(1 for b in parsed.blocks if b.suspicious)
+    return {
+        "blockCount": len(confidences),
+        "suspiciousCount": suspicious,
+        "avgConfidence": round(sum(confidences) / len(confidences), 3),
+        "minConfidence": round(min(confidences), 3),
+        "lowConfidenceRatio": round(suspicious / len(confidences), 3),
+    }
 
 
 def parse_document(
