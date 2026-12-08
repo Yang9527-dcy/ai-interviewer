@@ -13,8 +13,10 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import com.aiinterviewer.dto.AiDtos.AiEnvelope;
+import com.aiinterviewer.dto.AiDtos.FollowupData;
 import com.aiinterviewer.dto.AiDtos.JobProfileData;
 import com.aiinterviewer.dto.AiDtos.MatchData;
+import com.aiinterviewer.dto.AiDtos.QuestionSetData;
 import com.aiinterviewer.dto.AiDtos.ResumeParseData;
 
 /**
@@ -104,5 +106,45 @@ public class AiServiceClient {
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<AiEnvelope<MatchData>>() {
                 });
+    }
+
+    // ------------------------------------------------------- 阶段三：面试
+
+    /** 分层题库生成。 */
+    public Mono<AiEnvelope<QuestionSetData>> generateQuestions(
+            Object jobProfile, Object resume, String scene, int questionCount) {
+        return client.post()
+                .uri("/ai/v1/question/generate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(Map.of(
+                        "jobProfile", jobProfile,
+                        "resume", resume,
+                        "scene", scene,
+                        "questionCount", questionCount))
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<QuestionSetData>>() {
+                });
+    }
+
+    /** 追问判定。 */
+    public Mono<AiEnvelope<FollowupData>> followup(Object body) {
+        return client.post()
+                .uri("/ai/v1/interview/followup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<FollowupData>>() {
+                });
+    }
+
+    /** 多轮对话流（SSE 透传用）。 */
+    public Flux<ServerSentEvent<String>> chatStream(Object body) {
+        return client.post()
+                .uri("/ai/v1/interview/chat-stream")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToFlux(SSE_TYPE);
     }
 }

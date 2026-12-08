@@ -91,6 +91,35 @@ public final class AiDtos {
     public record Coverage(String competency, String level, String reason) {
     }
 
+    /** 生成的一道题（questionId 由模型服务分配，Q01 起） */
+    public record QuestionDto(
+            String questionId,
+            String stem,
+            String level,
+            String competency,
+            List<String> keyPoints,
+            String scoringFocus,
+            Integer suggestedSeconds) {
+    }
+
+    public record QuestionSetData(
+            List<QuestionDto> questions,
+            List<String> warnings,
+            Double duplicateRate,
+            Map<String, Integer> distribution) {
+    }
+
+    /** 追问判定结果 */
+    public record FollowupData(
+            Boolean shouldFollowup,
+            String type,
+            String question,
+            String reason,
+            Double answerQuality,
+            List<String> signals,
+            String forcedStop) {
+    }
+
     /** 人岗匹配结果 */
     public record MatchData(Integer score, List<Coverage> coverage, List<String> gaps, String reason) {
     }
