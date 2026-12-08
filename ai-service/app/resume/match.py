@@ -97,6 +97,7 @@ async def match_resume(profile: ResumeProfile, job: JobProfile) -> MatchResult:
     coverage = _align_coverage(job, llm.coverage)
     score = compute_score(job, coverage)
     gaps = [g.strip() for g in llm.gaps if g and g.strip()][:MAX_GAPS]
+    gaps = _fill_gaps(gaps, coverage)
 
     logger.info(
         "人岗匹配完成 job={} score={} coverage={} gaps={}",
@@ -117,6 +118,33 @@ def compute_score(job: JobProfile, coverage: list[CoverageItem]) -> int:
         factor = COVERAGE_FACTOR.get(hit.level, 0.0) if hit else 0.0
         total += item.weight * factor
     return max(0, min(100, int(round(total * 100))))
+
+
+def _fill_gaps(gaps: list[str], coverage: list[CoverageItem]) -> list[str]:
+    """模型给的差距不足 3 条时，从覆盖度结论补足**确定性**差距，而不是编造理由。
+
+    优先补``none``（没有任何证据），再补``partial``（证据不足）；
+    两类都不够就保持原样——宁可比 3 条少，也不无中生有。
+    """
+    if len(gaps) >= MAX_GAPS:
+        return gaps
+
+    existing = set(gaps)
+    templates = (
+        ("none", "能力项「{}」在简历中没有可核实的证据"),
+        ("partial", "能力项「{}」只有部分证据，缺少可量化的结果"),
+    )
+    for level, template in templates:
+        for item in coverage:
+            if len(gaps) >= MAX_GAPS:
+                return gaps
+            if item.level != level:
+                continue
+            text = template.format(item.competency)
+            if text not in existing:
+                gaps.append(text)
+                existing.add(text)
+    return gaps
 
 
 def _align_coverage(job: JobProfile, coverage: list[CoverageItem]) -> list[CoverageItem]:

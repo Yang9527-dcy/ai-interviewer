@@ -115,13 +115,18 @@ async def build_job_profile(jd_text: str) -> JobOutcome:
 def normalize_weights(competencies: list[Competency]) -> list[Competency]:
     """把 raw_weight 归一化为和为 1 的 weight。
 
+    先按 1~5 夹取再求和：模型偶尔会给出 10 这类越界值，若直接参与归一化，
+    权重口径会与后面 ``expected_level/raw_weight`` 的夹取不一致。
     用整数求和后统一除，避免逐个相除的累积误差；最后一个按残差补齐，
     保证严格和为 1（前端要拿它显示百分比，差 0.01 都会显示成 99.99%）。
     """
     if not competencies:
         return []
 
-    total = sum(max(1, int(c.raw_weight or 1)) for c in competencies)
+    def raw_weight(item: Competency) -> int:
+        return max(1, min(5, int(item.raw_weight or 1)))
+
+    total = sum(raw_weight(item) for item in competencies)
     if total <= 0:
         even = round(1 / len(competencies), 4)
         for item in competencies:
@@ -133,7 +138,7 @@ def normalize_weights(competencies: list[Competency]) -> list[Competency]:
         if index == len(competencies) - 1:
             item.weight = round(1.0 - accumulated, 4)
         else:
-            item.weight = round(max(1, int(item.raw_weight or 1)) / total, 4)
+            item.weight = round(raw_weight(item) / total, 4)
             accumulated = round(accumulated + item.weight, 4)
     return competencies
 
