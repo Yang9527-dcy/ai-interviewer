@@ -138,6 +138,35 @@ _JSON_TASKS: dict[str, dict] = {
         "reason": "演示数据：提到 Redis 但没展开选型理由",
         "answer_quality": 2.5,
     },
+    "score.points": {
+        "hit_points": ["演示数据：提到状态持久化"],
+        "missed_points": ["演示数据：未展开取舍", "演示数据：未提边界条件"],
+        "evidence": ["演示数据：用了 Redis"],
+        "off_topic": False,
+    },
+    "score": {
+        "dimensions": {
+            "knowledge": {"score": 3.5, "evidence": [], "reason": "演示数据：概念基本正确，但未指出边界条件"},
+            "logic": {"score": 3.0, "evidence": [], "reason": "演示数据：有分点但因果链不完整"},
+            "fit": {"score": 3.5, "evidence": [], "reason": "演示数据：部分契合岗位要求"},
+            "expression": {"score": 4.0, "evidence": [], "reason": "演示数据：表达清楚，个别术语可更规范"},
+        },
+        "key_points_hit": ["演示数据：提到状态持久化"],
+        "key_points_missed": ["演示数据：未展开取舍"],
+        "suggestions": ["演示数据：补充具体取舍与量化结果", "演示数据：说明方案的失效场景"],
+        "confidence": "medium",
+    },
+    "report": {
+        "total_score": 3.4,
+        "dimensions": {"knowledge": 3.5, "logic": 3.0, "fit": 3.5, "expression": 4.0},
+        "strengths": ["演示数据：表达规范性相对突出（4.0/5）"],
+        "weaknesses": ["演示数据：逻辑结构是最需要改进的维度（3.0/5）"],
+        "suggestions": ["演示数据：回答前先列结构", "演示数据：补充边界条件讨论"],
+        "summary": "演示数据：整体处于中等偏上水平，表达清晰但逻辑链条与取舍分析还有提升空间。",
+        "weights": {"knowledge": 0.3, "logic": 0.25, "fit": 0.35, "expression": 0.1},
+        "score_stddev": 0.42,
+        "collapsed": False,
+    },
 }
 
 
