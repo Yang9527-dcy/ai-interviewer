@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { authHeaders } from '@/api/http'
+import { useSpeech } from '@/composables/useSpeech'
 import { streamSse } from '@/api/sse'
 import {
   finishInterview,
@@ -43,6 +44,13 @@ const answer = ref('')
 const lastOutcome = ref<InterviewAnswerOutcome | null>(null)
 const log = ref<string[]>([])
 const startWarnings = ref<string[]>([])
+
+// 语音只是输入方式：识别失败静默降级为文字，面试流程不受影响
+const speech = useSpeech({
+  onFinal: (text) => {
+    answer.value = (answer.value ? answer.value + ' ' : '') + text
+  }
+})
 
 const canStart = computed(() => Boolean(resumeId.value && jobId.value) && !starting.value)
 const completed = computed(() => view.value?.completed ?? false)
@@ -207,6 +215,10 @@ async function finish() {
 }
 
 onMounted(() => {
+  speech.detect()
+  if (!speech.state.supported && speech.state.degradeReason) {
+    pushLog(speech.state.degradeReason)
+  }
   if (!resumeId.value) pushLog('还没有解析过简历，请先到「简历解析」页上传')
   if (!jobId.value) pushLog('还没有生成岗位画像，请先到「岗位画像」页生成')
 })
@@ -256,6 +268,15 @@ onMounted(() => {
         </div>
       </div>
 
+      <el-alert
+        v-if="speech.state.degradeReason"
+        style="margin-top: 12px"
+        type="info"
+        :closable="false"
+        title="语音输入已降级为文字"
+        :description="speech.state.degradeReason"
+      />
+
       <div v-if="sessionId && !completed" style="margin-top: 14px">
         <el-input
           v-model="answer"
@@ -264,6 +285,35 @@ onMounted(() => {
           placeholder="输入你的回答。建议按「是什么 → 为什么 → 怎么做」组织"
           :disabled="submitting"
         />
+
+        <div class="toolbar" style="margin-top: 8px">
+          <el-button
+            v-if="speech.state.supported"
+            :type="speech.state.listening ? 'danger' : 'default'"
+            size="small"
+            @click="speech.toggle()"
+          >
+            {{ speech.state.listening ? '停止语音输入' : '语音输入（可编辑）' }}
+          </el-button>
+          <el-button
+            v-if="speech.state.ttsSupported && question"
+            size="small"
+            :disabled="speech.state.speaking"
+            @click="speech.speak(streamedText || question.stem)"
+          >
+            朗读题目
+          </el-button>
+          <el-button
+            v-if="speech.state.ttsSupported"
+            size="small"
+            text
+            @click="speech.setMuted(!speech.state.muted)"
+          >
+            {{ speech.state.muted ? '取消静音' : '静音' }}
+          </el-button>
+          <span v-if="speech.state.listening" class="hint">识别中，字幕：{{ speech.state.interim || '…' }}</span>
+        </div>
+
         <div class="toolbar" style="margin-top: 10px">
           <el-button type="primary" :loading="submitting" @click="submit">提交作答</el-button>
           <span class="hint">
