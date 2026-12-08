@@ -1,0 +1,7 @@
+# Stage 5: knowledge base / RAG.
+# Keep this file ASCII-only (pip decodes with the system locale on Windows).
+#
+# qdrant-client pulls a fairly heavy dependency chain (grpc / httpx / numpy).
+# jieba is small but essential for Chinese keyword recall (BM25).
+qdrant-client>=1.11,<2.0
+jieba==0.42.1

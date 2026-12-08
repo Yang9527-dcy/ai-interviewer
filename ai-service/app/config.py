@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     llm_mock_latency_ms: int = 80
 
     # ---- 阶段五才用到，先留空 ----
+    embedding_provider: str = ""
     embedding_base_url: str = ""
     embedding_api_key: str = ""
     embedding_model: str = ""
