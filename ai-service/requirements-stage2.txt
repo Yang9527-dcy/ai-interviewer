@@ -1,0 +1,15 @@
+# Stage 2: document parsing pipeline (FR-01 / FR-02 inputs).
+# Keep this file ASCII-only: pip on Windows decodes requirements with the system
+# locale (GBK) and fails on non-ASCII comments.
+#
+# NOTE: several versions below are given as ranges instead of exact pins,
+# because some of them (rapidocr / onnxruntime chain) change their wheel matrix
+# frequently. After the FIRST successful install on the target machine, pin the
+# exact versions here and commit -- that is what makes "works on my machine"
+# become "works on yours" (see docs/03 section 1.1).
+pymupdf==1.24.14
+python-docx==1.1.2
+rapidocr-onnxruntime>=1.3.0,<2.0.0
+# rapidocr needs a numeric + vision stack; installed as its dependencies:
+numpy>=1.24,<2.0
+opencv-python-headless>=4.9,<5.0
