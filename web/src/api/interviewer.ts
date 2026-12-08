@@ -156,3 +156,102 @@ export function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 }
+
+// ------------------------------------------------------------ 面试会话（阶段三）
+
+export interface InterviewQuestion {
+  id?: number | null
+  code?: string | null
+  stem: string
+  level?: string | null
+  competency?: string | null
+  keyPoints?: string[]
+  scoringFocus?: string | null
+  suggestedSeconds?: number | null
+}
+
+export interface InterviewStartView {
+  sessionId: number
+  state: string
+  totalQuestions: number
+  currentIndex: number
+  question?: InterviewQuestion | null
+  scene?: string
+  warnings?: string[]
+}
+
+export interface InterviewSessionView {
+  sessionId: number
+  state: string
+  answeredCount: number
+  totalQuestions: number
+  currentIndex: number
+  followupDepth: number
+  question?: InterviewQuestion | null
+  completed: boolean
+  pendingFollowup?: string | null
+}
+
+export interface InterviewAnswerOutcome {
+  sessionId: number
+  state: string
+  followup: boolean
+  followupType?: string | null
+  followupQuestion?: string | null
+  answerQuality?: number | null
+  signals?: string[]
+  stopReason?: string | null
+  nextQuestion?: InterviewQuestion | null
+  completed: boolean
+  skipped?: boolean
+}
+
+const LAST_SESSION_KEY = 'lastSessionId'
+
+export function rememberSessionId(id: number): void {
+  localStorage.setItem(LAST_SESSION_KEY, String(id))
+}
+
+export function lastSessionId(): number | null {
+  const raw = localStorage.getItem(LAST_SESSION_KEY)
+  const parsed = raw ? Number(raw) : NaN
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+}
+
+export function startInterview(
+  resumeId: number,
+  jobId: number,
+  scene = 'screening',
+  questionCount = 8
+): Promise<InterviewStartView> {
+  return post<InterviewStartView>('/v1/interview/start', {
+    resumeId,
+    jobId,
+    scene,
+    questionCount
+  }).then((view) => {
+    rememberSessionId(view.sessionId)
+    return view
+  })
+}
+
+export function interviewState(sessionId: number): Promise<InterviewSessionView> {
+  return http.get(`/v1/interview/${sessionId}`) as unknown as Promise<InterviewSessionView>
+}
+
+export function submitAnswer(
+  sessionId: number,
+  questionCode: string,
+  answer: string,
+  inputMode: 'TEXT' | 'VOICE' = 'TEXT'
+): Promise<InterviewAnswerOutcome> {
+  return post<InterviewAnswerOutcome>(`/v1/interview/${sessionId}/answer`, {
+    questionCode,
+    answer,
+    inputMode
+  })
+}
+
+export function finishInterview(sessionId: number): Promise<InterviewSessionView> {
+  return post<InterviewSessionView>(`/v1/interview/${sessionId}/finish`, {})
+}
