@@ -1,0 +1,39 @@
+# gitleaks 配置：提交前扫描密钥。
+# 用法（未安装钩子时手动）：
+#   gitleaks detect --source . --config .gitleaks.toml --redact
+# 或
+#   pwsh scripts/install-hooks.ps1
+
+title = "ai-interviewer secret scan"
+
+[extend]
+useDefault = true
+
+# OpenAI 兼容服务与常见云厂商的 key 形态
+[[rules]]
+id = "llm-api-key"
+description = "云端大模型 / Embedding API Key"
+regex = '''(?i)\b(sk-[A-Za-z0-9]{20,}|[A-Za-z0-9]{32}-[A-Za-z0-9]{8})\b'''
+tags = ["key", "llm"]
+
+[[rules]]
+id = "aws-access-key"
+description = "AWS Access Key ID"
+regex = '''\b(AKIA|ASIA)[0-9A-Z]{16}\b'''
+tags = ["key", "aws"]
+
+[allowlist]
+description = "仓库内允许出现的开发默认值"
+# .env.example 本来就只放占位；锁文件里可能有类似 key 的哈希
+paths = [
+  '''\.env\.example$''',
+  '''pnpm-lock\.yaml$''',
+  '''package-lock\.json$''',
+]
+# 开发期默认口令 / 内部令牌不是密钥，但会被上面的规则误报
+regexes = [
+  '''dev-internal-token''',
+  '''app_dev_pwd''',
+  '''root_dev_pwd''',
+  '''admin123''',
+]
