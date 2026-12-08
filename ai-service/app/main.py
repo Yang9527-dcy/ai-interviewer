@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 
 from app.api.routes import router
+from app.api.routes_resume import router as resume_router
 from app.config import settings
 from app.errors import new_trace_id, register_exception_handlers
 
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(router)
+    app.include_router(resume_router)
 
     if settings.is_mock:
         logger.warning(

@@ -8,15 +8,71 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 from typing import AsyncIterator, Iterable
 
 # 让 Mock 输出看起来像模型在逐字生成，而不是一次性刷屏
 _MAX_PIECES = 40
 
+# 结构化任务必须返回**符合契约的 JSON**，否则阶段二在无 Key 环境下整条链路是断的。
+# 这里刻意让数据"看起来像真的但一眼能看出是演示"，避免被误当成真实结果。
+_JSON_TASKS: dict[str, dict] = {
+    "resume.parse": {
+        "name": "演示候选人",
+        "contact": "[手机号] / [邮箱]",
+        "educations": [
+            {
+                "school": "演示大学",
+                "degree": "本科",
+                "major": "计算机科学与技术",
+                "period": "2018.09-2022.06",
+            }
+        ],
+        "skills": ["Java", "Python", "MySQL", "Redis", "Spring Boot"],
+        "projects": [
+            {
+                "name": "智能面试系统（演示数据）",
+                "role": "后端开发",
+                "stack": ["Spring Boot", "FastAPI", "MySQL"],
+                "highlights": ["实现会话状态机与 SSE 流式转发", "定义跨语言接口契约"],
+            }
+        ],
+        "works": [],
+    },
+    "job.profile": {
+        "job_name": "后端开发工程师（演示）",
+        "duty_summary": "负责服务端接口设计与实现，保障系统稳定性与可扩展性。",
+        "competencies": [
+            {"name": "Java 并发与 JVM", "raw_weight": 5, "weight": 0.0, "focus": "并发安全、GC 调优", "expected_level": 4},
+            {"name": "数据库设计与优化", "raw_weight": 4, "weight": 0.0, "focus": "索引、事务隔离级别", "expected_level": 4},
+            {"name": "分布式系统", "raw_weight": 4, "weight": 0.0, "focus": "缓存一致性、幂等", "expected_level": 3},
+            {"name": "接口设计能力", "raw_weight": 3, "weight": 0.0, "focus": "REST 语义、错误码", "expected_level": 3},
+            {"name": "工程化与测试", "raw_weight": 3, "weight": 0.0, "focus": "单测、CI", "expected_level": 3},
+        ],
+        "pitfalls": ["只会背概念，说不出项目里的取舍", "把框架当能力，讲不清底层机制"],
+    },
+    "match": {
+        "coverage": [
+            {"competency": "Java 并发与 JVM", "level": "partial", "reason": "演示数据：简历提到 Spring Boot，未展开并发细节"},
+            {"competency": "数据库设计与优化", "level": "good", "reason": "演示数据：有 MySQL 使用经历"},
+            {"competency": "分布式系统", "level": "none", "reason": "演示数据：简历未出现相关证据"},
+            {"competency": "接口设计能力", "level": "good", "reason": "演示数据：有接口契约定义经历"},
+            {"competency": "工程化与测试", "level": "partial", "reason": "演示数据：缺少测试相关描述"},
+        ],
+        "gaps": ["缺少分布式与高并发场景的具体实践", "缺少可量化的性能优化结果"],
+        "reason": "演示数据：整体与岗位部分契合，分布式能力证据不足。",
+    },
+}
+
 
 def reply(task_type: str, messages: Iterable[dict[str, str]]) -> str:
-    """按任务类型生成确定性的 Mock 文案。"""
+    """按任务类型生成确定性的 Mock 文案或结构化数据。"""
+    payload = _JSON_TASKS.get(task_type)
+    if payload is not None:
+        # 结构化任务必须回合法 JSON，否则 Mock 模式下阶段二链路直接断掉
+        return json.dumps(payload, ensure_ascii=False, indent=None)
+
     last_user = ""
     for msg in messages:
         if msg.get("role") == "user":
