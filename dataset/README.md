@@ -63,3 +63,87 @@ python scripts/eval_extract.py --gold dataset/gold --resumes dataset/resumes \
 > **Mock 模式下的评测结果只能证明管道与脚本可用**，不能作为 FR-02 的验收依据。
 > 真实 F1 必须配置 `LLM_PRIMARY_API_KEY` 后重跑，并在论文中注明模型名与运行日期
 > （PRD R14：模型静默升级会让实验不可复现）。
+
+## 实验数据格式（三组实验）
+
+### 专家评分标注（E2 核心实验）`dataset/experts/labels.json`
+
+```json
+{
+  "cases": [
+    {
+      "id": "A01",
+      "question": "JVM 分代回收为什么这样设计？",
+      "answer": "……候选人的原始作答……",
+      "keyPoints": ["朝生夕死假设", "复制算法取舍"],
+      "expert": { "knowledge": 4.0, "logic": 3.5, "fit": 4.0, "expression": 4.5 }
+    }
+  ]
+}
+```
+
+约定：
+
+- `expert` 是 3 名评审双盲打分的**均值**，保留 0.5 档；
+- **校准集与测试集必须物理分开**（建议 25 份校准 / 15 份测试），否则 ICC 会虚高；
+- 一致性实验 `n ≥ 40` 是可辩护下限，样本更少要在论文里承认统计效力不足。
+
+### RAG 对比案例（E1）`dataset/rag/cases.json`
+
+```json
+{
+  "cases": [
+    {
+      "id": "R01",
+      "jobId": 1,
+      "docId": 1,
+      "title": "Java 后端面试知识要点",
+      "knowledgeText": "……用于入库的知识文档全文……",
+      "jobProfile": { "jobName": "后端开发", "competencies": [ … ] },
+      "resume": { "skills": ["Java"], "projects": [] },
+      "scene": "screening"
+    }
+  ]
+}
+```
+
+脚本会自动把 `knowledgeText` 入库、检索、再分别在"有/无知识依据"下生成题库。
+
+### 追问标注（E3 / T3-10）`dataset/answers/followup.json`
+
+```json
+{
+  "cases": [
+    {
+      "id": "F01",
+      "question": "……题目……",
+      "answer": "……作答……",
+      "competency": "Java 并发",
+      "keyPoints": ["…"],
+      "followupDepth": 0,
+      "askedFollowups": [],
+      "previousTypes": [],
+      "humanShouldFollowup": true,
+      "humanType": "deepen"
+    }
+  ]
+}
+```
+
+约定：样本要覆盖"该追问 / 不该追问 / 边界 / 跑题"四类，否则一致率会被多数类拉高。
+
+## 跑实验
+
+```bash
+# E2 评分阶梯（核心实验）
+python scripts/exp_ladder.py --tiers L0,L1,L2,L3,L4
+
+# E1 RAG 开/关（会生成一份待专家填写的评分表）
+python scripts/exp_rag.py --cases dataset/rag/cases.json
+
+# E3 追问一致率
+python scripts/exp_followup.py --samples dataset/answers/followup.json
+```
+
+> 三份脚本都只做**机械对比与指标计算**；凡涉及"知识正确性""面试有效性"的判断，
+> 一律输出待评表由人填写——模型自评不能作为论文证据。
