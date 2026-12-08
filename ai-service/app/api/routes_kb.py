@@ -13,7 +13,7 @@ from app.errors import AppError, make_envelope
 from app.models_base import ApiModel
 from app.rag import store
 from app.rag.embed import embed_texts, is_mock
-from app.rag.schemas import IndexResult
+from app.rag.schemas import ChunkInfo, IndexResult
 from app.rag.search import hybrid_search
 from app.rag.split import split_document
 
@@ -93,6 +93,19 @@ async def kb_index(
         embedded=written,
         skipped=len(chunks) - written,
         warnings=warnings,
+        # 回传切片内容：后端把它落进 knowledge_chunk，Qdrant 仅作可重建索引
+        chunks=[
+            ChunkInfo(
+                point_id=chunk.point_id,
+                section_id=chunk.section_id,
+                section_title=chunk.section_title,
+                chunk_index=chunk.chunk_index,
+                type=chunk.type,
+                text=chunk.text,
+                char_count=chunk.char_count,
+            )
+            for chunk in chunks
+        ],
     )
     return make_envelope(0, "ok", {**result.model_dump(by_alias=True), "elapsedMs": elapsed_ms}, trace_id)
 

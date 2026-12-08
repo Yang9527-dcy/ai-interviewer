@@ -27,6 +27,18 @@ class Chunk(ApiModel):
         return f"d{self.doc_id}-s{self.section_id}-c{self.chunk_index}"
 
 
+class ChunkInfo(ApiModel):
+    """切片信息：回传给后端落库（原文存 MySQL，Qdrant 只作可重建索引）。"""
+
+    point_id: str = ""
+    section_id: str = ""
+    section_title: str = ""
+    chunk_index: int = 0
+    type: str = "text"
+    text: str = ""
+    char_count: int = 0
+
+
 class IndexResult(ApiModel):
     doc_id: int
     job_id: int
@@ -34,6 +46,7 @@ class IndexResult(ApiModel):
     embedded: int = 0
     skipped: int = 0
     warnings: list[str] = []
+    chunks: list[ChunkInfo] = []
 
 
 class RetrievedChunk(ApiModel):

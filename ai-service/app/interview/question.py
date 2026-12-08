@@ -64,6 +64,7 @@ _USER_TEMPLATE = """请为下面的岗位与候选人设计 {count} 道面试题
 {resume}
 >>>
 
+{knowledge_block}
 输出 JSON 结构（字段名必须完全一致）：
 {schema}"""
 
@@ -104,8 +105,23 @@ def _competency_digest(job: JobProfile) -> str:
     return "\n".join(lines)
 
 
-def build_messages(job: JobProfile, resume: ResumeProfile, count: int, distribution: dict[str, int]) -> list[dict[str, str]]:
+def build_messages(
+    job: JobProfile,
+    resume: ResumeProfile,
+    count: int,
+    distribution: dict[str, int],
+    knowledge_context: str = "",
+) -> list[dict[str, str]]:
     dist_text = "、".join(f"{level} {distribution[level]} 道（{LEVEL_LABELS[level]}）" for level in ("L1", "L2", "L3"))
+    knowledge_block = ""
+    if knowledge_context.strip():
+        # 有知识依据时明确告诉模型"可引用但要改写"，并要求题干里不出现 [K1] 这类编号，
+        # 否则候选人会看到"根据 [K2]…"这种明显是拼接出来的题面。
+        knowledge_block = (
+            "参考知识片段（可用其术语与要点来保证题目的专业性；"
+            "不要逐字照抄，也不要在题干中出现片段编号）：\n"
+            f"<<<\n{knowledge_context.strip()}\n>>>\n"
+        )
     user = _USER_TEMPLATE.format(
         count=count,
         distribution=dist_text,
@@ -113,6 +129,7 @@ def build_messages(job: JobProfile, resume: ResumeProfile, count: int, distribut
         duty_summary=job.duty_summary or "—",
         competencies=_competency_digest(job),
         resume=resume_digest(resume),
+        knowledge_block=knowledge_block,
         schema=schema_hint(QuestionSetLLM),
     )
     return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
@@ -124,6 +141,7 @@ async def generate_questions(
     *,
     scene: str = "screening",
     question_count: int = 8,
+    knowledge_context: str = "",
 ) -> QuestionOutcome:
     """生成题库。"""
     if not job.competencies:
@@ -133,7 +151,7 @@ async def generate_questions(
     distribution = split_counts(count)
 
     raw = await complete_json(
-        build_messages(job, resume, count, distribution),
+        build_messages(job, resume, count, distribution, knowledge_context),
         schema=QuestionSetLLM,
         task_type="question.generate",
         temperature=0.8,

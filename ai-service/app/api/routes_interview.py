@@ -43,6 +43,9 @@ class QuestionGenerateRequest(ApiModel):
     resume: ResumeProfile
     scene: str = "screening"
     question_count: int = 8
+    # RAG 检索到的知识片段（已编号 [K1]…）。为空时行为与关闭 RAG 完全一致，
+    # 这是 E1「RAG 开/关对比实验」能只改一个变量的前提。
+    knowledge_context: str = ""
 
 
 class FollowupRequest(ApiModel):
@@ -101,6 +104,7 @@ async def question_generate(
             payload.resume,
             scene=payload.scene,
             question_count=payload.question_count,
+            knowledge_context=payload.knowledge_context,
         )
     except StructuredOutputError as exc:
         raise AppError(4002, f"题库生成输出无法解析：{exc}") from exc
