@@ -1,8 +1,8 @@
-# =============================================================================
+﻿# =============================================================================
 # 首 token 时延基线采集（T1-20 / PRD §9.3）
 #
-#   pwsh scripts/latency_probe.ps1                       # 默认 100 次
-#   pwsh scripts/latency_probe.ps1 -Count 20 -Label steady
+#   powershell -ExecutionPolicy Bypass -File scripts/latency_probe.ps1                       # 默认 100 次
+#   powershell -ExecutionPolicy Bypass -File scripts/latency_probe.ps1 -Count 20 -Label steady
 #
 # 输出：控制台汇总 + dataset/bench/latency-<时间>.csv（每次一条记录）
 # 说明：区分「首次调用（含建连）」与「稳态」，并记录调用时段——云端模型高峰期

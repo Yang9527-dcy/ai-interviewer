@@ -1,7 +1,7 @@
-# =============================================================================
+﻿# =============================================================================
 # 安装 git 预提交钩子：提交前用 gitleaks 扫密钥（PRD R13）。
 #
-#   pwsh scripts/install-hooks.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1
 #
 # 钩子行为：
 #   - 找到 gitleaks -> 扫描暂存区，发现密钥则阻断提交；

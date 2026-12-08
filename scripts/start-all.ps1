@@ -1,8 +1,8 @@
-# =============================================================================
+﻿# =============================================================================
 # 一键拉起中间件，并提示两个后端的启动命令。
 #
-#   pwsh scripts/start-all.ps1                  # 起三个中间件 + 提示后端命令 + 起前端
-#   pwsh scripts/start-all.ps1 -NoFrontend      # 只起中间件，其余自己来
+#   powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1                  # 起三个中间件 + 提示后端命令 + 起前端
+#   powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1 -NoFrontend      # 只起中间件，其余自己来
 #
 # 两个后端跑本机（不进容器），所以这个脚本**不替你启动后端**——
 # 它们需要在你自己的终端/IDE 里跑，才能有断点与热重载。
@@ -78,5 +78,5 @@ if (-not $NoFrontend) {
     }
 }
 
-Write-Host "`n全部就绪后运行：pwsh scripts/smoke_test.ps1" -ForegroundColor Green
+Write-Host "`n全部就绪后运行：powershell -ExecutionPolicy Bypass -File scripts/smoke_test.ps1" -ForegroundColor Green
 exit 0

@@ -1,4 +1,4 @@
-# 一键停止全部容器（保留数据）
+﻿# 一键停止全部容器（保留数据）
 $ErrorActionPreference = "Stop"
 $compose = Join-Path $PSScriptRoot "..\docker\docker-compose.yml"
 

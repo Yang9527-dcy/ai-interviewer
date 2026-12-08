@@ -1,7 +1,7 @@
-# =============================================================================
+﻿# =============================================================================
 # 全链自检（L2 判据）。退出码 0 才算通过。
 # 与 docs/03 §3.3 的判定矩阵一一对应，顺序也一致——失败时能直接定位到哪一环。
-# 用法: pwsh scripts/smoke_test.ps1
+# 用法: powershell -ExecutionPolicy Bypass -File scripts/smoke_test.ps1
 # =============================================================================
 $ErrorActionPreference = "Continue"
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
