@@ -13,15 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.aiinterviewer.common.ApiException;
 import com.aiinterviewer.common.ApiResult;
-import com.aiinterviewer.common.ErrorCode;
-import com.aiinterviewer.entity.SysUser;
-import com.aiinterviewer.mapper.SysUserMapper;
+import com.aiinterviewer.service.AdminService;
 import com.aiinterviewer.service.PromptService;
 import com.aiinterviewer.service.PromptService.PromptView;
-
-import cn.dev33.satoken.stp.StpUtil;
 
 /**
  * 管理端：提示词版本管理（FR-13）。
@@ -34,11 +29,11 @@ import cn.dev33.satoken.stp.StpUtil;
 public class AdminPromptController {
 
     private final PromptService promptService;
-    private final SysUserMapper userMapper;
+    private final AdminService adminService;
 
-    public AdminPromptController(PromptService promptService, SysUserMapper userMapper) {
+    public AdminPromptController(PromptService promptService, AdminService adminService) {
         this.promptService = promptService;
-        this.userMapper = userMapper;
+        this.adminService = adminService;
     }
 
     public record SaveRequest(
@@ -77,10 +72,7 @@ public class AdminPromptController {
     }
 
     private void requireAdmin() {
-        long userId = StpUtil.getLoginIdAsLong();
-        SysUser user = userMapper.selectById(userId);
-        if (user == null || !SysUser.ROLE_ADMIN.equals(user.getRole())) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "该操作仅管理员可用");
-        }
+        // 统一走 AdminService：两个管理端控制器不应各写一份角色判断
+        adminService.requireAdmin();
     }
 }
