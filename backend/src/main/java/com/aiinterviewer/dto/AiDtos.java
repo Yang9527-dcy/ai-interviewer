@@ -120,6 +120,37 @@ public final class AiDtos {
             String forcedStop) {
     }
 
+    // ------------------------------------------------------- 阶段四：评分
+
+    /** 单维得分。``evidence`` 必须是候选人回答的逐字片段。 */
+    public record DimensionData(Double score, List<String> evidence, String reason) {
+    }
+
+    public record ScoreData(
+            String questionId,
+            Map<String, DimensionData> dimensions,
+            List<String> keyPointsHit,
+            List<String> keyPointsMissed,
+            List<String> suggestions,
+            String confidence,
+            Boolean insufficientInfo,
+            Boolean evidenceVerified,
+            Integer samples,
+            Double scoreSpread) {
+    }
+
+    public record ReportData(
+            Double totalScore,
+            Map<String, Double> dimensions,
+            List<String> strengths,
+            List<String> weaknesses,
+            List<String> suggestions,
+            String summary,
+            Map<String, Double> weights,
+            Double scoreStddev,
+            Boolean collapsed) {
+    }
+
     /** 人岗匹配结果 */
     public record MatchData(Integer score, List<Coverage> coverage, List<String> gaps, String reason) {
     }
