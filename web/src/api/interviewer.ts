@@ -370,3 +370,41 @@ export function activatePrompt(code: string, version: string): Promise<number> {
 export function pushPrompts(): Promise<number> {
   return post<number>('/v1/admin/prompts/push', {})
 }
+
+// -------------------------------------------- 管理端：模型配置与用户（只读为主）
+
+export interface ModelView {
+  id?: number | null
+  taskType: string
+  provider: string
+  model?: string | null
+  baseUrl?: string | null
+  temperature?: number | null
+  maxTokens?: number | null
+  priority?: number | null
+  active?: boolean | null
+  remark?: string | null
+}
+
+export interface UserView {
+  id: number
+  username: string
+  displayName?: string | null
+  role: string
+  active?: boolean | null
+  lastLoginAt?: string | null
+}
+
+export function listAdminModels(): Promise<ModelView[]> {
+  return http.get('/v1/admin/models') as unknown as Promise<ModelView[]>
+}
+
+export function listAdminUsers(): Promise<UserView[]> {
+  return http.get('/v1/admin/users') as unknown as Promise<UserView[]>
+}
+
+export function setUserStatus(id: number, active: boolean): Promise<UserView> {
+  return http.post(`/v1/admin/users/${id}/status`, null, {
+    params: { active }
+  }) as unknown as Promise<UserView>
+}
