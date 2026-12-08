@@ -129,6 +129,38 @@ _JSON_TASKS: dict[str, dict] = {
                 "scoring_focus": "对不确定性的处理思路",
                 "suggested_seconds": 240,
             },
+            {
+                "stem": "演示数据：解释一下 TCP 三次握手为什么不是两次？",
+                "level": "L1",
+                "competency": "分布式系统",
+                "key_points": ["确认双方收发能力", "防止历史连接请求造成误判", "序列号同步"],
+                "scoring_focus": "对连接建立语义的理解",
+                "suggested_seconds": 120,
+            },
+            {
+                "stem": "演示数据：你在项目里怎么做接口鉴权与越权防护？",
+                "level": "L2",
+                "competency": "接口设计能力",
+                "key_points": ["令牌与身份校验", "资源归属校验", "统一错误码不泄露信息"],
+                "scoring_focus": "安全边界是否讲清楚",
+                "suggested_seconds": 180,
+            },
+            {
+                "stem": "演示数据：数据库慢查询你是怎么定位和优化的？",
+                "level": "L2",
+                "competency": "数据库设计与优化",
+                "key_points": ["慢日志与执行计划", "索引与回表代价", "改写 SQL 或调整模型"],
+                "scoring_focus": "是否有真实排查路径",
+                "suggested_seconds": 180,
+            },
+            {
+                "stem": "演示数据：如果面试流量突增十倍，缓存与数据库如何配合？",
+                "level": "L3",
+                "competency": "分布式系统",
+                "key_points": ["缓存穿透/击穿/雪崩", "读写分离与限流", "降级与容量评估"],
+                "scoring_focus": "是否有分层与取舍",
+                "suggested_seconds": 240,
+            },
         ]
     },
     "followup": {

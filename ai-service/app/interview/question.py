@@ -170,11 +170,18 @@ async def generate_questions(
     if duplicate_rate > MAX_DUPLICATE_RATE:
         warnings.append(f"重复率 {duplicate_rate:.0%} 超过阈值 {MAX_DUPLICATE_RATE:.0%}，建议重新生成")
 
+    if len(kept) > count:
+        kept = _trim_to_count(kept, distribution)
+
     actual = _distribution(kept)
     for level in ("L1", "L2", "L3"):
         if actual.get(level, 0) == 0:
             warnings.append(f"缺少 {level} 层题目（{LEVEL_LABELS[level]}）")
 
+    if len(kept) < count:
+        warnings.append(f"题目数量不足：请求 {count} 道，实际 {len(kept)} 道（模型返回不足，未编造补足）")
+    if actual != distribution:
+        warnings.append(f"题目层级分布与要求不一致（要求 {distribution}，实际 {actual}）")
     if len(kept) < MIN_QUESTIONS:
         warnings.append(f"有效题目只有 {len(kept)} 道，少于建议下限 {MIN_QUESTIONS} 道，建议重新生成")
 
@@ -258,3 +265,25 @@ def _distribution(questions: list[Question]) -> dict[str, int]:
     for item in questions:
         counts[item.level] = counts.get(item.level, 0) + 1
     return counts
+
+
+def _trim_to_count(questions: list[Question], distribution: dict[str, int]) -> list[Question]:
+    """模型给多了：按各层配额裁剪到请求题量，而不是把多出来的题全塞给前端。"""
+    quota = dict(distribution)
+    chosen: set[int] = set()
+    for index, item in enumerate(questions):
+        if quota.get(item.level, 0) > 0:
+            chosen.add(index)
+            quota[item.level] -= 1
+
+    # 某一层不足时，用其他层的题按原顺序补齐，保证题量对得上请求
+    if len(chosen) < sum(distribution.values()):
+        for index in range(len(questions)):
+            if len(chosen) >= sum(distribution.values()):
+                break
+            chosen.add(index)
+
+    kept = [item for index, item in enumerate(questions) if index in chosen]
+    for index, item in enumerate(kept, start=1):
+        item.question_id = f"Q{index:02d}"
+    return kept
