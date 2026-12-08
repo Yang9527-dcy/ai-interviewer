@@ -13,6 +13,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import com.aiinterviewer.dto.AiDtos.AiEnvelope;
+import com.aiinterviewer.dto.AiDtos.IndexData;
+import com.aiinterviewer.dto.AiDtos.KbSearchData;
 import com.aiinterviewer.dto.AiDtos.FollowupData;
 import com.aiinterviewer.dto.AiDtos.JobProfileData;
 import com.aiinterviewer.dto.AiDtos.MatchData;
@@ -112,9 +114,9 @@ public class AiServiceClient {
 
     // ------------------------------------------------------- 阶段三：面试
 
-    /** 分层题库生成。 */
+    /** 分层题库生成。``knowledgeContext`` 为空时等价于关闭 RAG，便于做开/关对比实验。 */
     public Mono<AiEnvelope<QuestionSetData>> generateQuestions(
-            Object jobProfile, Object resume, String scene, int questionCount) {
+            Object jobProfile, Object resume, String scene, int questionCount, String knowledgeContext) {
         return client.post()
                 .uri("/ai/v1/question/generate")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -122,10 +124,16 @@ public class AiServiceClient {
                         "jobProfile", jobProfile,
                         "resume", resume,
                         "scene", scene,
-                        "questionCount", questionCount))
+                        "questionCount", questionCount,
+                        "knowledgeContext", knowledgeContext == null ? "" : knowledgeContext))
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<AiEnvelope<QuestionSetData>>() {
                 });
+    }
+
+    public Mono<AiEnvelope<QuestionSetData>> generateQuestions(
+            Object jobProfile, Object resume, String scene, int questionCount) {
+        return generateQuestions(jobProfile, resume, scene, questionCount, "");
     }
 
     /** 追问判定。 */
@@ -171,6 +179,30 @@ public class AiServiceClient {
                 .bodyValue(body)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<AiEnvelope<ReportData>>() {
+                });
+    }
+
+    // ------------------------------------------------------- 阶段五：知识库
+
+    /** 文档切片与向量化。 */
+    public Mono<AiEnvelope<IndexData>> indexKnowledge(Object body) {
+        return client.post()
+                .uri("/ai/v1/kb/index")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<IndexData>>() {
+                });
+    }
+
+    /** 混合检索 + 上下文组装。 */
+    public Mono<AiEnvelope<KbSearchData>> searchKnowledge(Object body) {
+        return client.post()
+                .uri("/ai/v1/kb/search")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<AiEnvelope<KbSearchData>>() {
                 });
     }
 }

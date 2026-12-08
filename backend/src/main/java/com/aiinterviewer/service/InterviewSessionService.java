@@ -64,7 +64,15 @@ public class InterviewSessionService {
     private final JobProfileService jobProfileService;
     private final ResumeService resumeService;
     private final AiServiceClient aiServiceClient;
+    private final KnowledgeService knowledgeService;
     private final ObjectMapper objectMapper;
+
+    /** RAG 开关与召回数：关掉后出题提示词不带任何知识依据，保证对比实验只改一个变量 */
+    @org.springframework.beans.factory.annotation.Value("${app.rag.enabled:true}")
+    private boolean ragEnabled;
+
+    @org.springframework.beans.factory.annotation.Value("${app.rag.top-k:4}")
+    private int ragTopK;
 
     public InterviewSessionService(InterviewSessionMapper sessionMapper,
                                    QuestionEntityMapper questionMapper,
@@ -74,6 +82,7 @@ public class InterviewSessionService {
                                    JobProfileService jobProfileService,
                                    ResumeService resumeService,
                                    AiServiceClient aiServiceClient,
+                                   KnowledgeService knowledgeService,
                                    ObjectMapper objectMapper) {
         this.sessionMapper = sessionMapper;
         this.questionMapper = questionMapper;
@@ -83,6 +92,7 @@ public class InterviewSessionService {
         this.jobProfileService = jobProfileService;
         this.resumeService = resumeService;
         this.aiServiceClient = aiServiceClient;
+        this.knowledgeService = knowledgeService;
         this.objectMapper = objectMapper;
     }
 
@@ -99,8 +109,13 @@ public class InterviewSessionService {
         int count = SessionRules.clampQuestionCount(questionCount);
         String effectiveScene = (scene == null || scene.isBlank()) ? JobTemplate.SCENE_SCREENING : scene;
 
+        // RAG：按岗位检索知识片段，拼成带编号的上下文注入出题提示词。
+        // 检索失败只降级为「无知识依据」，绝不让出题失败。
+        String knowledgeContext = knowledgeService.retrieveContext(
+                jobId, buildKnowledgeQuery(job, competencies), ragEnabled, ragTopK);
+
         AiEnvelope<QuestionSetData> envelope = aiServiceClient
-                .generateQuestions(jobPayload(job, competencies), fields, effectiveScene, count)
+                .generateQuestions(jobPayload(job, competencies), fields, effectiveScene, count, knowledgeContext)
                 .block(AI_TIMEOUT);
         if (envelope == null) {
             throw new ApiException(ErrorCode.AI_UNAVAILABLE, "模型服务没有返回结果");
@@ -141,9 +156,15 @@ public class InterviewSessionService {
 
         log.info("面试会话已创建 sessionId={} userId={} 题数={}", session.getId(), userId, saved.size());
 
+        List<String> warnings = new ArrayList<>(
+                envelope.data().warnings() == null ? List.of() : envelope.data().warnings());
+        if (ragEnabled && knowledgeContext.isBlank()) {
+            warnings.add("未检索到知识依据（知识库为空或相关度不足），本次出题仅依据岗位画像与简历");
+        }
+
         return new StartView(
                 session.getId(), state.getState(), saved.size(), 0, toView(saved.get(0)),
-                effectiveScene, envelope.data().warnings() == null ? List.of() : envelope.data().warnings());
+                effectiveScene, warnings);
     }
 
     // ------------------------------------------------------------------ 查询
@@ -345,6 +366,17 @@ public class InterviewSessionService {
         return new AnswerOutcome(
                 state.getSessionId(), state.getState(), false, null, "",
                 null, List.of(), "面试已结束", null, true, false);
+    }
+
+    /** 检索查询：岗位名 + 前三个能力项。不送整段 JD，避免查询过长导致召回发虚。 */
+    private String buildKnowledgeQuery(JobTemplate job, List<JobCompetency> competencies) {
+        StringBuilder builder = new StringBuilder(job.getJobName() == null ? "" : job.getJobName());
+        competencies.stream().limit(3).forEach(item -> {
+            if (item.getName() != null) {
+                builder.append(' ').append(item.getName());
+            }
+        });
+        return builder.toString().trim();
     }
 
     private QuestionEntity currentQuestion(SessionState state) {

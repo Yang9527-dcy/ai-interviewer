@@ -151,6 +151,55 @@ public final class AiDtos {
             Boolean collapsed) {
     }
 
+    // ------------------------------------------------------- 阶段五：知识库
+
+    /** 切片信息：模型服务回传，后端落 knowledge_chunk（原文存 MySQL）。 */
+    public record ChunkInfo(
+            String pointId,
+            String sectionId,
+            String sectionTitle,
+            Integer chunkIndex,
+            String type,
+            String text,
+            Integer charCount) {
+    }
+
+    public record IndexData(
+            Integer docId,
+            Integer jobId,
+            Integer chunkCount,
+            Integer embedded,
+            Integer skipped,
+            List<String> warnings,
+            List<ChunkInfo> chunks,
+            Integer elapsedMs) {
+    }
+
+    public record KbChunk(
+            String pointId,
+            Integer docId,
+            Integer jobId,
+            String sectionId,
+            String sectionTitle,
+            String text,
+            Double score,
+            Double vectorScore,
+            Double keywordScore,
+            Double rrfScore,
+            Double relevance,
+            String source) {
+    }
+
+    public record KbSearchData(
+            String query,
+            Integer jobId,
+            List<KbChunk> chunks,
+            String context,
+            Integer contextChars,
+            List<String> warnings,
+            Integer elapsedMs) {
+    }
+
     /** 人岗匹配结果 */
     public record MatchData(Integer score, List<Coverage> coverage, List<String> gaps, String reason) {
     }
