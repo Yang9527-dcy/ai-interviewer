@@ -139,6 +139,21 @@ onBeforeUnmount(() => {
   chart = null
 })
 
+/**
+ * 导出 PDF：走浏览器打印（用户选「另存为 PDF」）。
+ *
+ * 为什么不在后端生成：报告本身是纯前端渲染的图表与卡片，
+ * 后端再拼一遍版式等于维护两套渲染逻辑，而且中文排版还要额外引字体。
+ * 浏览器打印是唯一零依赖且版式稳定的方案；打印样式在文件末尾的 @media print 里。
+ */
+function exportPdf() {
+  if (!report.value) {
+    ElMessage.warning('还没有报告可导出')
+    return
+  }
+  window.print()
+}
+
 function cardTitle(card: QuestionScoreView, index: number): string {
   return `第 ${index + 1} 题 · ${card.level ?? ''} ${card.competency ?? ''}`.trim()
 }
@@ -153,10 +168,11 @@ function cardTitle(card: QuestionScoreView, index: number): string {
     </p>
 
     <el-card shadow="never" style="max-width: 1100px">
-      <div class="toolbar">
+      <div class="toolbar no-print">
         <el-tag effect="plain">会话 #{{ sessionId ?? '—' }}</el-tag>
         <el-button type="primary" :loading="loading" @click="loadReport(true)">生成报告</el-button>
         <el-button :loading="loading" @click="loadReport(false)">刷新（只读）</el-button>
+        <el-button :disabled="!report" @click="exportPdf">导出 PDF</el-button>
         <el-button text @click="router.push('/interview/' + (sessionId ?? ''))">回到面试页</el-button>
       </div>
 
@@ -278,7 +294,7 @@ function cardTitle(card: QuestionScoreView, index: number): string {
         </el-card>
       </div>
 
-      <el-empty v-else description="还没有报告，点击「生成报告」开始评分" />
+      <el-empty v-else class="no-print" description="还没有报告，点击「生成报告」开始评分" />
     </el-card>
   </div>
 </template>
@@ -449,5 +465,56 @@ function cardTitle(card: QuestionScoreView, index: number): string {
   font-size: 12px;
   color: #606266;
   line-height: 1.8;
+}
+</style>
+
+<style>
+/* ---------- 打印 / 导出 PDF 样式（FR-10 PI 项） ----------
+   目标：A4 单栏、白底黑字、去掉导航与按钮、逐题卡片尽量不跨页断开。 */
+@media print {
+  .no-print,
+  .app-header,
+  .el-button,
+  .el-alert__close-btn {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .page {
+    padding: 0 !important;
+  }
+
+  .el-card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .question-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 10px !important;
+  }
+
+  .radar {
+    height: 240px !important;
+    break-inside: avoid;
+  }
+
+  .quote {
+    background: #f5f5f5 !important;
+    color: #333 !important;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
 }
 </style>
