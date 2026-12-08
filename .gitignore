@@ -1,0 +1,42 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.vite/
+backend/target/
+*.class
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# 环境变量与密钥（严禁提交）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# 数据文件（可能含个人信息，禁止入库）
+dataset/raw/
+dataset/uploads/
+uploads/
+*.gguf
+*.onnx
+*.bin
+
+# IDE 与编辑器
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# 日志与临时文件
+*.log
+logs/
+tmp/
+.DS_Store
+Thumbs.db
+desktop.ini
