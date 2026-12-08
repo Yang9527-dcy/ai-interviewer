@@ -303,3 +303,23 @@ export function generateReport(sessionId: number): Promise<ReportView> {
 export function getReport(sessionId: number): Promise<ReportView> {
   return http.get(`/v1/report/${sessionId}`) as unknown as Promise<ReportView>
 }
+
+// ------------------------------------------------------------ 会话记录（FR-12）
+
+export interface RecordItem {
+  sessionId: number
+  jobId?: number | null
+  jobName?: string | null
+  scene?: string | null
+  state?: string | null
+  totalQuestions?: number | null
+  answeredCount?: number | null
+  totalScore?: number | null
+  hasReport?: boolean | null
+  createdAt?: string | null
+  finishedAt?: string | null
+}
+
+export function getRecords(limit = 50): Promise<RecordItem[]> {
+  return http.get('/v1/records', { params: { limit } }) as unknown as Promise<RecordItem[]>
+}
