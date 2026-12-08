@@ -272,6 +272,10 @@ onMounted(() => {
         </div>
       </div>
 
+      <div v-if="completed && sessionId" style="margin-top: 12px">
+        <el-button type="success" @click="router.push('/report/' + sessionId)">查看报告</el-button>
+      </div>
+
       <el-alert
         v-if="completed"
         style="margin-top: 16px"

@@ -255,3 +255,51 @@ export function submitAnswer(
 export function finishInterview(sessionId: number): Promise<InterviewSessionView> {
   return post<InterviewSessionView>(`/v1/interview/${sessionId}/finish`, {})
 }
+
+// ------------------------------------------------------------ 报告（阶段四）
+
+export interface DimensionData {
+  score?: number
+  evidence?: string[]
+  reason?: string
+}
+
+export interface QuestionScoreView {
+  questionId: number
+  stem: string
+  level?: string | null
+  competency?: string | null
+  answerExcerpt?: string | null
+  dimensions?: Record<string, DimensionData>
+  keyPointsHit?: string[]
+  keyPointsMissed?: string[]
+  suggestions?: string[]
+  confidence?: string | null
+  insufficientInfo?: boolean | null
+  evidenceVerified?: boolean | null
+}
+
+export interface ReportView {
+  sessionId: number
+  totalScore: number
+  dimensions: Record<string, number>
+  weights: Record<string, number>
+  strengths: string[]
+  weaknesses: string[]
+  suggestions: string[]
+  summary?: string | null
+  scoreStddev?: number | null
+  collapsed?: boolean | null
+  warnings?: string[]
+  questions: QuestionScoreView[]
+}
+
+/** 生成报告：会打十几次模型调用，所以是 POST，不能被 GET 触发。 */
+export function generateReport(sessionId: number): Promise<ReportView> {
+  return post<ReportView>(`/v1/report/${sessionId}/generate`, {})
+}
+
+/** 读取已生成的报告（只读库，不触发模型调用）。 */
+export function getReport(sessionId: number): Promise<ReportView> {
+  return http.get(`/v1/report/${sessionId}`) as unknown as Promise<ReportView>
+}
