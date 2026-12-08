@@ -45,6 +45,16 @@ public class ScoreDetailEntity {
     /** high / medium / low */
     private String confidence;
 
+    // ---- 人工覆核（FR-12）：rawScore 永不修改，覆核单独落列 ----
+    /** 人工覆核分 */
+    private BigDecimal reviewScore;
+
+    private String reviewNote;
+
+    private Long reviewerId;
+
+    private LocalDateTime reviewedAt;
+
     @TableField(value = "created_at", updateStrategy = FieldStrategy.NEVER)
     private LocalDateTime createdAt;
 }

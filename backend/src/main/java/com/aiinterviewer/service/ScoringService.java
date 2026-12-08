@@ -21,6 +21,7 @@ import com.aiinterviewer.dto.AiDtos.DimensionData;
 import com.aiinterviewer.dto.AiDtos.ReportData;
 import com.aiinterviewer.dto.AiDtos.ScoreData;
 import com.aiinterviewer.dto.ReportDtos.QuestionScoreView;
+import com.aiinterviewer.dto.ReportDtos.ReviewEntry;
 import com.aiinterviewer.dto.ReportDtos.ReportView;
 import com.aiinterviewer.entity.AnswerEntity;
 import com.aiinterviewer.entity.InterviewReportEntity;
@@ -314,7 +315,8 @@ public class ScoringService {
                 data.suggestions(),
                 data.confidence(),
                 data.insufficientInfo(),
-                data.evidenceVerified());
+                data.evidenceVerified(),
+                List.of());
     }
 
     /** GET 报告时从 score_detail 重建逐题卡片（不存冗余 JSON，省一张表的空间）。 */
@@ -343,9 +345,20 @@ public class ScoringService {
                     .filter(c -> c != null)
                     .findFirst()
                     .orElse("medium");
+            List<ReviewEntry> reviews = details.stream()
+                    .filter(d -> d.getQuestionId().equals(entry.getKey()) && d.getReviewScore() != null)
+                    .map(d -> new ReviewEntry(
+                            d.getDim(),
+                            d.getRawScore() == null ? null : d.getRawScore().doubleValue(),
+                            d.getReviewScore() == null ? null : d.getReviewScore().doubleValue(),
+                            d.getReviewNote(),
+                            d.getReviewerId(),
+                            null,
+                            d.getReviewedAt()))
+                    .toList();
             cards.add(new QuestionScoreView(
                     entry.getKey(), question.getStem(), question.getLevel(), question.getCompetency(),
-                    excerpt, entry.getValue(), List.of(), List.of(), List.of(), confidence, null, null));
+                    excerpt, entry.getValue(), List.of(), List.of(), List.of(), confidence, null, null, reviews));
         }
         cards.sort(Comparator.comparing(QuestionScoreView::questionId));
         return cards;

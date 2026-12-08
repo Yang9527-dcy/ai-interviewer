@@ -9,6 +9,17 @@ public final class ReportDtos {
     private ReportDtos() {
     }
 
+    /** 覆核留痕：改前（rawScore）与改后（reviewScore）并存，便于追责与复核 */
+    public record ReviewEntry(
+            String dim,
+            Double rawScore,
+            Double reviewScore,
+            String note,
+            Long reviewerId,
+            String reviewerName,
+            java.time.LocalDateTime reviewedAt) {
+    }
+
     /** 单题卡片：题干 + 作答摘要 + 四维 + 证据 + 建议 */
     public record QuestionScoreView(
             Long questionId,
@@ -22,7 +33,8 @@ public final class ReportDtos {
             List<String> suggestions,
             String confidence,
             Boolean insufficientInfo,
-            Boolean evidenceVerified) {
+            Boolean evidenceVerified,
+            java.util.List<ReviewEntry> reviews) {
     }
 
     public record ReportView(
