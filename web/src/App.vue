@@ -10,7 +10,8 @@ const navItems = [
   { path: '/smoke', label: '链路自检' },
   { path: '/resume', label: '简历解析' },
   { path: '/job', label: '岗位画像' },
-  { path: '/records', label: '会话记录' }
+  { path: '/records', label: '会话记录' },
+  { path: '/admin', label: '管理配置' }
 ]
 
 const activePath = computed(() => route.path)

@@ -323,3 +323,39 @@ export interface RecordItem {
 export function getRecords(limit = 50): Promise<RecordItem[]> {
   return http.get('/v1/records', { params: { limit } }) as unknown as Promise<RecordItem[]>
 }
+
+// ------------------------------------------------------ 管理端：提示词（FR-13）
+
+export interface PromptView {
+  id?: number | null
+  code: string
+  version: string
+  content: string
+  active?: boolean | null
+  remark?: string | null
+  chars?: number | null
+}
+
+export function listPrompts(): Promise<PromptView[]> {
+  return http.get('/v1/admin/prompts') as unknown as Promise<PromptView[]>
+}
+
+export function savePrompt(body: {
+  code: string
+  version?: string
+  content: string
+  remark?: string
+  activate?: boolean
+}): Promise<PromptView> {
+  return post<PromptView>('/v1/admin/prompts', body)
+}
+
+export function activatePrompt(code: string, version: string): Promise<number> {
+  return http.post(`/v1/admin/prompts/${encodeURIComponent(code)}/activate`, null, {
+    params: { version }
+  }) as unknown as Promise<number>
+}
+
+export function pushPrompts(): Promise<number> {
+  return post<number>('/v1/admin/prompts/push', {})
+}
