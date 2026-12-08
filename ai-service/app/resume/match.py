@@ -13,6 +13,7 @@ from __future__ import annotations
 from loguru import logger
 
 from app.llm.structured import complete_json
+from app.resume.digest import resume_digest
 from app.resume.schemas import (
     COVERAGE_FACTOR,
     CoverageItem,
@@ -59,30 +60,6 @@ _USER_TEMPLATE = """请判断下面的简历对岗位能力项的覆盖度。
 >>>"""
 
 
-def _resume_digest(profile: ResumeProfile, *, max_chars: int = 1200) -> str:
-    """把结构化简历压成一段摘要。姓名与联系方式不参与匹配，避免任何与岗位无关的偏见。"""
-    lines: list[str] = []
-    if profile.skills:
-        lines.append("技能：" + "、".join(profile.skills[:30]))
-    for edu in profile.educations[:3]:
-        parts = [p for p in (edu.school, edu.major, edu.degree, edu.period) if p]
-        if parts:
-            lines.append("教育：" + " / ".join(parts))
-    for project in profile.projects[:5]:
-        head = project.name or "项目"
-        if project.stack:
-            head += f"（{'、'.join(project.stack[:8])}）"
-        lines.append("项目：" + head)
-        lines.extend("  - " + h for h in project.highlights[:3])
-    for work in profile.works[:3]:
-        head = " / ".join(p for p in (work.company, work.title) if p)
-        if head:
-            lines.append("工作：" + head)
-        lines.extend("  - " + h for h in work.highlights[:2])
-    text = "\n".join(lines).strip() or "（简历结构化为空）"
-    return text[:max_chars]
-
-
 def _competency_digest(job: JobProfile) -> str:
     lines = []
     for item in job.competencies:
@@ -98,7 +75,7 @@ def build_messages(profile: ResumeProfile, job: JobProfile) -> list[dict[str, st
         job_name=job.job_name or "未命名岗位",
         count=len(job.competencies),
         competencies=_competency_digest(job),
-        resume=_resume_digest(profile),
+        resume=resume_digest(profile),
     )
     return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
 
