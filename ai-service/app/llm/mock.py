@@ -63,6 +63,81 @@ _JSON_TASKS: dict[str, dict] = {
         "gaps": ["缺少分布式与高并发场景的具体实践", "缺少可量化的性能优化结果"],
         "reason": "演示数据：整体与岗位部分契合，分布式能力证据不足。",
     },
+    "question.generate": {
+        "questions": [
+            {
+                "stem": "演示数据：解释一下 JVM 的分代回收，为什么需要新生代与老年代分开？",
+                "level": "L1",
+                "competency": "Java 并发与 JVM",
+                "key_points": ["能说出对象朝生夕死的基本假设", "能说明复制算法在新生代的取舍", "能提到晋升与 Full GC 触发条件"],
+                "scoring_focus": "概念准确性与边界条件",
+                "suggested_seconds": 120,
+            },
+            {
+                "stem": "演示数据：MySQL 索引为什么用 B+ 树而不是红黑树？",
+                "level": "L1",
+                "competency": "数据库设计与优化",
+                "key_points": ["磁盘 IO 次数与树高的关系", "B+ 树叶子链表对范围查询的意义", "页大小与扇出的关系"],
+                "scoring_focus": "能否从磁盘 IO 角度解释",
+                "suggested_seconds": 120,
+            },
+            {
+                "stem": "演示数据：说一下你理解的幂等性，接口重复提交时你会怎么处理？",
+                "level": "L1",
+                "competency": "接口设计能力",
+                "key_points": ["幂等的定义与场景", "唯一键/令牌方案的取舍", "重试与去重的边界"],
+                "scoring_focus": "概念与落地方案",
+                "suggested_seconds": 150,
+            },
+            {
+                "stem": "演示数据：在你做的智能面试系统里，会话状态机是怎么设计的？为什么不直接放内存？",
+                "level": "L2",
+                "competency": "分布式系统",
+                "key_points": ["状态与迁移条件", "为什么用 Redis 持久化", "刷新/断线恢复如何处理"],
+                "scoring_focus": "是否真的做过，讲得清取舍",
+                "suggested_seconds": 180,
+            },
+            {
+                "stem": "演示数据：SSE 流式转发时，如果中间层做了缓冲会发生什么？你怎么发现并解决的？",
+                "level": "L2",
+                "competency": "接口设计能力",
+                "key_points": ["缓冲导致首 token 时延变大", "如何定位（看事件时间戳）", "关闭缓冲的具体手段"],
+                "scoring_focus": "排错过程是否真实",
+                "suggested_seconds": 180,
+            },
+            {
+                "stem": "演示数据：你的接口契约是怎么和前端对齐的？如果对方改了字段没通知你怎么办？",
+                "level": "L2",
+                "competency": "工程化与测试",
+                "key_points": ["契约先行与版本管理", "生成客户端/校验", "如何发现漂移"],
+                "scoring_focus": "工程习惯",
+                "suggested_seconds": 150,
+            },
+            {
+                "stem": "演示数据：如果面试并发从 5 涨到 500，你的系统最先撑不住的是哪一层？怎么改？",
+                "level": "L3",
+                "competency": "分布式系统",
+                "key_points": ["定位瓶颈（DB 连接/模型配额）", "限流与排队策略", "降级方案"],
+                "scoring_focus": "是否有定量与取舍",
+                "suggested_seconds": 240,
+            },
+            {
+                "stem": "演示数据：让你重新设计评分模块，你会怎么保证同一份作答两次评分不漂移？",
+                "level": "L3",
+                "competency": "工程化与测试",
+                "key_points": ["温度与多次采样", "结构化输出与证据强制", "分数校准与回归测试"],
+                "scoring_focus": "对不确定性的处理思路",
+                "suggested_seconds": 240,
+            },
+        ]
+    },
+    "followup": {
+        "should_followup": True,
+        "type": "deepen",
+        "question": "演示数据：你刚说用了 Redis 存会话状态，为什么不用数据库？两者在刷新恢复场景下的差别是什么？",
+        "reason": "演示数据：提到 Redis 但没展开选型理由",
+        "answer_quality": 2.5,
+    },
 }
 
 

@@ -156,11 +156,8 @@ async def echo_stream(
 
 
 # ------------------------------------------------------------- 未实现占位
-# 阶段二的三条接口已由 routes_resume 实现，不再出现在这里。
+# 阶段二、三的接口已由 routes_resume / routes_interview 实现，不再出现在这里。
 _STUBS: list[tuple[str, str, int]] = [
-    ("/ai/v1/question/generate", "分层题库生成", 3),
-    ("/ai/v1/interview/chat-stream", "多轮对话与追问", 3),
-    ("/ai/v1/interview/followup", "追问判定", 3),
     ("/ai/v1/score", "四维评分", 4),
     ("/ai/v1/report", "报告生成", 4),
     ("/ai/v1/kb/index", "知识库索引", 5),
